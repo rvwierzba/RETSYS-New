@@ -70,8 +70,9 @@
                   <th class="pb-3">Tipo / Tratamento</th>
                   <th class="pb-3 text-center">Índice</th>
                   <th class="pb-3 text-center">Preço Custo</th>
-                  <th class="pb-3 text-right">Preço Venda</th>
-                  <th class="pb-3 text-center">Ações</th>
+                  <th class="pb-3 text-right">Preço Venda (par)</th>
+                  <th class="pb-3 text-right" title="Preço de UMA lente: % do valor do par">Meio Par</th>
+                  <th v-if="podeGerir" class="pb-3 text-center">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -89,13 +90,20 @@
                   <td class="py-3 text-center font-mono font-bold text-slate-700">{{ preco.indiceRefracao }}</td>
                   <td class="py-3 text-center font-mono text-slate-500">R$ {{ formatMoeda(preco.precoCusto) }}</td>
                   <td class="py-3 text-right font-black text-teal-600 font-mono text-sm">R$ {{ formatMoeda(preco.precoVenda) }}</td>
-                  <td class="py-3 text-center flex items-center justify-center gap-1.5">
+                  <td class="py-3 text-right font-mono">
+                    <span class="font-bold text-amber-700">R$ {{ formatMoeda(preco.precoMeioPar) }}</span>
+                    <span class="block text-[10px] text-slate-400">{{ formatPercentual(preco.percentualMeioParEfetivo) }}%{{ preco.percentualMeioPar ? ' (linha)' : ' (padrão)' }}</span>
+                  </td>
+                  <td v-if="podeGerir" class="py-3 text-center">
+                   <div v-if="preco.editavel" class="flex items-center justify-center gap-1.5">
                     <button @click="abrirModalEdicaoPreco(preco)" class="text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-bold px-2 py-1 text-[10px] rounded transition font-mono">
                       Editar
                     </button>
                     <button @click="removerPreco(preco.id)" class="text-red-500 hover:text-red-700 font-bold px-2 py-1 text-[10px] transition font-mono">
                       Remover
                     </button>
+                   </div>
+                   <span v-else class="text-[10px] text-slate-400 font-mono" title="Linha herdada da tabela da matriz">Matriz</span>
                   </td>
                 </tr>
               </tbody>
@@ -104,7 +112,24 @@
         </div>
 
         <!-- Painel Lateral Direto: Cadastros Operacionais Unificados (Uma Coluna) -->
-        <div class="space-y-6 h-fit">
+        <div v-if="podeGerir" class="space-y-6 h-fit">
+
+          <!-- CONFIGURAÇÃO DO MEIO PAR (gestão) -->
+          <div class="bg-amber-50/60 p-6 rounded-2xl border border-amber-200 shadow-sm space-y-3">
+            <h3 class="text-sm font-black uppercase tracking-wider font-mono text-amber-700">½ Meio Par (1 lente)</h3>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              Quando o cliente leva só uma lente, a OS cobra este percentual do valor de tabela do par.
+              Para uma lente específica, informe o % na própria linha (editar preço).
+            </p>
+            <form @submit.prevent="salvarMeioPar" class="flex items-end gap-2">
+              <div class="flex-1">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">% do valor do par</label>
+                <input v-model.number="percentualMeioPar" type="number" min="1" max="100" step="0.5" class="w-full rounded-xl border-amber-200 font-mono text-sm bg-white" required />
+              </div>
+              <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-[10px] uppercase tracking-wider">Salvar</button>
+            </form>
+            <p class="text-[10px] text-slate-500 font-mono">Ex.: par de R$ 400,00 → meio par R$ {{ formatMoeda(400 * (Number(percentualMeioPar) || 0) / 100) }}</p>
+          </div>
           
           <!-- FORMULÁRIO RÁPIDO: NOVO PREÇO NA TABELA -->
           <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
@@ -178,6 +203,11 @@
                   <label class="block font-bold text-slate-400 uppercase mb-1">Preço Venda (R$) *</label>
                   <input v-model.number="formPreco.PrecoVenda" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" required />
                 </div>
+              </div>
+
+              <div>
+                <label class="block font-bold text-slate-400 uppercase mb-1">% Meio Par desta linha (opcional)</label>
+                <input v-model.number="formPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão da loja: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" />
               </div>
 
               <button type="submit" :disabled="formPreco.processing" class="w-full bg-slate-950 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition shadow-sm uppercase tracking-wider text-[10px]">
@@ -332,6 +362,12 @@
               </div>
             </div>
 
+            <div>
+              <label class="block font-bold text-slate-400 uppercase mb-1">% Meio Par desta linha (vazio = padrão da loja)</label>
+              <input v-model.number="formEdicaoPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded-xl border-slate-200 font-mono text-xs" />
+              <p class="text-[10px] text-slate-400 mt-1">Meio par atual: R$ {{ formatMoeda((Number(formEdicaoPreco.PrecoVenda) || 0) * (Number(formEdicaoPreco.PercentualMeioPar) || percentualMeioParPadrao) / 100) }}</p>
+            </div>
+
             <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
               <button type="button" @click="modalEdicaoPrecoAberta = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
               <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Salvar Preço</button>
@@ -429,8 +465,21 @@ const props = defineProps({
   TratamentosSugeridos: { type: Array, default: () => [] },
   tratamentosSugeridos: { type: Array, default: () => [] },
   IsAdmin: { type: Boolean, default: true },
-  isAdmin: { type: Boolean, default: true }
+  isAdmin: { type: Boolean, default: true },
+  PercentualMeioParPadrao: { type: Number, default: null },
+  percentualMeioParPadrao: { type: Number, default: null }
 })
+
+// Somente a gestão (Admin/Dono/Sistema) altera preços; o backend também bloqueia
+const podeGerir = computed(() => !!(page.props.auth?.permissoes?.precos ?? (props.IsAdmin && props.isAdmin)))
+
+// MEIO PAR: % padrão da loja sobre o valor de tabela do par
+const percentualMeioParPadrao = computed(() => Number(props.PercentualMeioParPadrao ?? props.percentualMeioParPadrao ?? 50))
+const percentualMeioPar = ref(percentualMeioParPadrao.value)
+const formatPercentual = (v) => Number(v || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 })
+const salvarMeioPar = () => {
+  router.post('/lentes/meio-par', { percentual: Number(percentualMeioPar.value) || 0 }, { preserveScroll: true })
+}
 
 const abaAtiva = ref('precos')
 const filtroBusca = ref('')
@@ -481,7 +530,11 @@ const listaPrecosNormalizada = computed(() => {
     indiceRefracao: p.IndiceRefracao ?? p.indiceRefracao,
     tratamento: p.Tratamento ?? p.tratamento,
     precoCusto: p.PrecoCusto ?? p.precoCusto ?? 0,
-    precoVenda: p.PrecoVenda ?? p.precoVenda ?? 0
+    precoVenda: p.PrecoVenda ?? p.precoVenda ?? 0,
+    percentualMeioPar: p.PercentualMeioPar ?? p.percentualMeioPar ?? null,
+    percentualMeioParEfetivo: p.PercentualMeioParEfetivo ?? p.percentualMeioParEfetivo ?? 50,
+    precoMeioPar: p.PrecoMeioPar ?? p.precoMeioPar ?? 0,
+    editavel: p.Editavel ?? p.editavel ?? true
   }))
 })
 
@@ -525,7 +578,8 @@ const formPreco = useForm({
   IndiceRefracao: 1.56,
   Tratamento: '', 
   PrecoCusto: 0,
-  PrecoVenda: 0
+  PrecoVenda: 0,
+  PercentualMeioPar: null
 })
 
 const formEdicaoPreco = ref({
@@ -597,7 +651,8 @@ const cadastrarPreco = () => {
     indiceRefracao: parseFloat(formPreco.IndiceRefracao) || 0,
     tratamento: formPreco.Tratamento || "",
     precoCusto: parseFloat(formPreco.PrecoCusto) || 0,
-    precoVenda: parseFloat(formPreco.PrecoVenda) || 0
+    precoVenda: parseFloat(formPreco.PrecoVenda) || 0,
+    percentualMeioPar: parseFloat(formPreco.PercentualMeioPar) || null
   }, {
     preserveScroll: true,
     onSuccess: () => {
@@ -616,7 +671,8 @@ const abrirModalEdicaoPreco = (preco) => {
     IndiceRefracao: preco.indiceRefracao,
     Tratamento: preco.tratamento || '',
     PrecoCusto: preco.precoCusto,
-    PrecoVenda: preco.precoVenda
+    PrecoVenda: preco.precoVenda,
+    PercentualMeioPar: preco.percentualMeioPar
   }
   modalEdicaoPrecoAberta.value = true
 }
@@ -628,7 +684,8 @@ const salvarEdicaoPreco = () => {
     indiceRefracao: parseFloat(formEdicaoPreco.value.IndiceRefracao) || 0,
     tratamento: formEdicaoPreco.value.Tratamento || "",
     precoCusto: parseFloat(formEdicaoPreco.value.PrecoCusto) || 0,
-    precoVenda: parseFloat(formEdicaoPreco.value.PrecoVenda) || 0
+    precoVenda: parseFloat(formEdicaoPreco.value.PrecoVenda) || 0,
+    percentualMeioPar: parseFloat(formEdicaoPreco.value.PercentualMeioPar) || null
   }, {
     preserveScroll: true,
     onSuccess: () => {

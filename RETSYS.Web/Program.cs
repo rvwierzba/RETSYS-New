@@ -12,6 +12,11 @@ using InertiaCore.Extensions;
 using RETSYS.Infrastructure.Data;
 using RETSYS.Domain.Interfaces;
 using RETSYS.Infrastructure.Security;
+using RETSYS.Infrastructure.Tenancy;
+using RETSYS.Domain.Enums;
+using RETSYS.Web.Infrastructure;
+using RETSYS.Web.Services.WhatsApp;
+using Microsoft.AspNetCore.Authentication.Cookies;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -56,7 +61,8 @@ if (!string.IsNullOrEmpty(stringConexao))
 
 // 👁️ LOG DE SEGURANÇA NO PAINEL DO RENDER
 Console.WriteLine($"=== FINAL DATABASE CONFIG: '{stringConexao?.Split(';')[0]}' ===");
-
+// O ContextoTenant (escopo da requisição) alimenta os filtros globais de isolamento do ApplicationDbContext
+builder.Services.AddScoped<ContextoTenant>();
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseNpgsql(stringConexao, b => b.MigrationsAssembly("RETSYS.Infrastructure")));
 
@@ -68,6 +74,13 @@ builder.Services.AddHttpClient();
 builder.Services.AddHttpClient<IServicoPix, RETSYS.Infrastructure.Services.ServicoPix>();
 builder.Services.AddHttpClient<IServicoIa, RETSYS.Infrastructure.Services.ServicoOllama>();
 builder.Services.AddSingleton<IServicoCriptografia, ServicoCriptografia>();
+
+// WhatsApp: envio via provedor configurado por ótica + worker da fila/rotina diária
+builder.Services.AddHttpClient(ServicoEnvioWhatsApp.NomeHttpClient, c => c.Timeout = TimeSpan.FromSeconds(30));
+builder.Services.AddScoped<ServicoEnvioWhatsApp>();
+builder.Services.AddScoped<ServicoMensagensWhatsApp>();
+builder.Services.AddHostedService<WhatsAppWorker>();
+
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(opcoes =>
     {
@@ -75,24 +88,57 @@ builder.Services.AddControllersWithViews()
         opcoes.JsonSerializerOptions.Converters.Add(new RETSYS.Web.Json.ConversorJsonTolerante());
     });
 builder.Services.AddInertia();
-builder.Services.AddViteHelper(); 
+builder.Services.AddViteHelper();
 
-// Configuração de Sessão em memória para persistência de tokens temporários de streaming
+// Configuração de Sessão em memória (loja ativa do Dono/Sistema, flash de mensagens, token do Spotify)
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
     options.IdleTimeout = TimeSpan.FromHours(4);
-    options.Cookie.HttpOnly = true;    
-    options.Cookie.IsEssential = true; 
+    options.Cookie.HttpOnly = true;
+    options.Cookie.IsEssential = true;
 });
 
 builder.Services.AddAuthentication("Cookies")
     .AddCookie("Cookies", options => {
         options.LoginPath = "/login";
-        // Sem esta rota o Forbid() redirecionava para /Account/AccessDenied (inexistente → 404)
         options.AccessDeniedPath = "/dashboard";
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Events = new CookieAuthenticationEvents
+        {
+            // APIs recebem 401 em vez de um redirect HTML para /login
+            OnRedirectToLogin = ctx =>
+            {
+                if (ctx.Request.Path.StartsWithSegments("/api"))
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                    return Task.CompletedTask;
+                }
+                ctx.Response.Redirect(ctx.RedirectUri);
+                return Task.CompletedTask;
+            },
+            // Perfil sem permissão ([Authorize(Policy)]): 403 em APIs; nas telas volta com mensagem
+            OnRedirectToAccessDenied = ctx =>
+            {
+                var req = ctx.Request;
+                bool ehApi = req.Path.StartsWithSegments("/api")
+                    || (!req.Headers.ContainsKey("X-Inertia") && req.Headers.Accept.ToString().Contains("application/json"));
+                if (ehApi)
+                {
+                    ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                    return Task.CompletedTask;
+                }
+                ctx.HttpContext.Session.SetString("Flash:erro", "Seu perfil não tem permissão para esta ação.");
+                var referer = req.Headers.Referer.ToString();
+                ctx.Response.Redirect(!string.IsNullOrEmpty(referer) && !HttpMethods.IsGet(req.Method) ? referer : "/dashboard");
+                return Task.CompletedTask;
+            }
+        };
     });
+
+builder.Services.AddAuthorization(Politicas.Registrar);
 
 // ==========================================
 // 3. PIPELINE DE EXECUÇÃO (MIDDLEWARES)
@@ -110,17 +156,27 @@ else
     {
         errorApp.Run(async context =>
         {
+            var erro = context.Features.Get<Microsoft.AspNetCore.Diagnostics.IExceptionHandlerFeature>()?.Error;
+            bool violacaoIsolamento = erro is ViolacaoIsolamentoException
+                || erro?.InnerException is ViolacaoIsolamentoException;
+
             if (context.Request.Headers.ContainsKey("X-Inertia"))
             {
+                if (violacaoIsolamento)
+                {
+                    context.Session.SetString("Flash:erro", "Operação bloqueada: o registro pertence a outra ótica.");
+                }
                 context.Response.StatusCode = StatusCodes.Status409Conflict;
                 var referer = context.Request.Headers["Referer"].ToString();
                 context.Response.Headers["X-Inertia-Location"] = !string.IsNullOrEmpty(referer) ? referer : "/dashboard";
                 return;
             }
 
-            context.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            context.Response.StatusCode = violacaoIsolamento ? StatusCodes.Status403Forbidden : StatusCodes.Status500InternalServerError;
             context.Response.ContentType = "text/plain; charset=utf-8";
-            await context.Response.WriteAsync("Ocorreu um erro inesperado. Nossa equipe já foi notificada. Tente novamente em alguns instantes.");
+            await context.Response.WriteAsync(violacaoIsolamento
+                ? "Operação bloqueada: o registro pertence a outra ótica."
+                : "Ocorreu um erro inesperado. Nossa equipe já foi notificada. Tente novamente em alguns instantes.");
         });
     });
     app.UseHsts();
@@ -129,139 +185,55 @@ else
 app.UseHttpsRedirection();
 app.UseStaticFiles();
 
-app.UseSession(); 
+app.UseSession();
 
 app.UseRouting();
 app.UseAuthentication();
+
+// Resolve usuário/perfil/loja a partir do banco e preenche o ContextoTenant (filtros globais do EF)
+app.UseMiddleware<ResolvedorTenantMiddleware>();
+
 app.UseAuthorization();
 
+// Props globais do Inertia (auth, loja ativa, seletor de lojas) + flash de mensagens entre redirects
 app.Use(async (context, next) =>
 {
-    var usuario = context.User;
-    bool estaAutenticado = usuario?.Identity?.IsAuthenticated == true;
-    var perfilClaim = estaAutenticado ? (usuario?.FindFirst(ClaimTypes.Role)?.Value ?? "Vendedor") : "Vendedor";
-    
-    bool ehSistema = string.Equals(perfilClaim, nameof(RETSYS.Domain.Enums.PerfilUsuario.Sistema), StringComparison.OrdinalIgnoreCase) || (usuario?.IsInRole("Sistema") == true);
-    bool ehDono = string.Equals(perfilClaim, nameof(RETSYS.Domain.Enums.PerfilUsuario.Dono), StringComparison.OrdinalIgnoreCase) || (usuario?.IsInRole("Dono") == true);
-    bool ehAdmin = string.Equals(perfilClaim, nameof(RETSYS.Domain.Enums.PerfilUsuario.Admin), StringComparison.OrdinalIgnoreCase) || (usuario?.IsInRole("Admin") == true);
-    bool ehAdminOuGerente = ehSistema || ehDono || ehAdmin || string.Equals(perfilClaim, "Gerente", StringComparison.OrdinalIgnoreCase) || (usuario?.IsInRole("Gerente") == true);
+    var resolvido = context.Items.TryGetValue(ResolvedorTenantMiddleware.ChaveItem, out var item) ? item as UsuarioResolvido : null;
+    bool estaAutenticado = resolvido != null;
+    var perfil = resolvido?.Perfil;
 
-    Guid oticaAtivaId = Guid.Empty;
-    string nomeOtica = "Ótica Matriz";
-    string? nomeUsuarioAtual = null;
-    string? fotoUsuarioAtual = null;
-    object? oticasDisponiveis = null;
-
-    if (estaAutenticado)
-    {
-        var db = context.RequestServices.GetService<ApplicationDbContext>();
-
-        // 1. Obtém o OticaId cadastrado no usuário (loja base), lido do banco como no TenantController,
-        //    para que a loja exibida seja a mesma usada nos filtros mesmo após uma transferência.
-        Guid oticaUsuarioId = Guid.Empty;
-        var userIdStr = usuario?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (db != null && Guid.TryParse(userIdStr, out var uid))
-        {
-            var userDb = db.Usuarios.AsNoTracking().FirstOrDefault(u => u.Id == uid);
-            if (userDb != null)
-            {
-                oticaUsuarioId = userDb.OticaId;
-                // Nome e foto do banco: refletem a edição do perfil sem precisar refazer login
-                nomeUsuarioAtual = userDb.Nome;
-                fotoUsuarioAtual = userDb.FotoUrl;
-            }
-        }
-        if (oticaUsuarioId == Guid.Empty && Guid.TryParse(usuario?.FindFirst("OticaId")?.Value, out var claimGuid))
-        {
-            oticaUsuarioId = claimGuid;
-        }
-
-        if (ehSistema && db != null)
-        {
-            // Sistema pode selecionar qualquer ótica via Sessão
-            var sessaoOticaId = context.Session.GetString("OticaAtivaId");
-            if (!string.IsNullOrEmpty(sessaoOticaId) && Guid.TryParse(sessaoOticaId, out var oticaSessaoGuid) && oticaSessaoGuid != Guid.Empty)
-            {
-                if (db.Oticas.Any(o => o.Id == oticaSessaoGuid))
-                {
-                    oticaAtivaId = oticaSessaoGuid;
-                }
-            }
-
-            if (oticaAtivaId == Guid.Empty)
-            {
-                oticaAtivaId = oticaUsuarioId != Guid.Empty ? oticaUsuarioId : (db.Oticas.Select(o => o.Id).FirstOrDefault());
-            }
-
-            oticasDisponiveis = db.Oticas
-                .AsNoTracking()
-                .OrderBy(o => o.Nome)
-                .Select(o => new { id = o.Id.ToString(), nome = o.Nome })
-                .ToList();
-        }
-        else if (ehDono && db != null)
-        {
-            // Dono tem acesso à Matriz e todas as Filiais da sua rede
-            var matrizId = oticaUsuarioId;
-            var oticaUser = db.Oticas.AsNoTracking().FirstOrDefault(o => o.Id == oticaUsuarioId);
-            if (oticaUser?.MatrizId != null && oticaUser.MatrizId.Value != Guid.Empty)
-            {
-                matrizId = oticaUser.MatrizId.Value;
-            }
-
-            var lojasRede = db.Oticas
-                .AsNoTracking()
-                .Where(o => o.Id == matrizId || o.MatrizId == matrizId)
-                .OrderBy(o => o.Nome)
-                .Select(o => new { id = o.Id.ToString(), nome = o.Nome })
-                .ToList();
-
-            var sessaoOticaId = context.Session.GetString("OticaAtivaId");
-            if (!string.IsNullOrEmpty(sessaoOticaId) && Guid.TryParse(sessaoOticaId, out var oticaSessaoGuid) && oticaSessaoGuid != Guid.Empty)
-            {
-                if (lojasRede.Any(l => l.id == oticaSessaoGuid.ToString()))
-                {
-                    oticaAtivaId = oticaSessaoGuid;
-                }
-            }
-
-            if (oticaAtivaId == Guid.Empty)
-            {
-                oticaAtivaId = oticaUsuarioId != Guid.Empty ? oticaUsuarioId : (lojasRede.Select(l => Guid.Parse(l.id)).FirstOrDefault());
-            }
-
-            if (lojasRede.Count > 1)
-            {
-                oticasDisponiveis = lojasRede;
-            }
-        }
-        else
-        {
-            // Admin e Vendedor: estritamente vinculados à sua loja
-            oticaAtivaId = oticaUsuarioId;
-        }
-
-        if (oticaAtivaId != Guid.Empty && db != null)
-        {
-            var otica = db.Oticas.AsNoTracking().FirstOrDefault(o => o.Id == oticaAtivaId);
-            if (otica != null)
-            {
-                nomeOtica = otica.Nome;
-            }
-        }
-    }
+    bool ehSistema = perfil == PerfilUsuario.Sistema;
+    bool ehDono = perfil == PerfilUsuario.Dono;
+    bool ehAdmin = perfil == PerfilUsuario.Admin;
+    bool ehGestor = ehSistema || ehDono || ehAdmin;
 
     Inertia.Share("auth", new {
-        usuarioNome = estaAutenticado ? (nomeUsuarioAtual ?? usuario?.Identity?.Name ?? "Colaborador") : "Colaborador",
-        usuarioPerfil = perfilClaim,
-        ehSistema = ehSistema,
-        ehDono = ehDono,
-        ehAdmin = ehAdmin,
-        ehAdminOuGerente = ehAdminOuGerente,
-        usuarioFoto = estaAutenticado ? (fotoUsuarioAtual ?? usuario?.FindFirst("FotoUrl")?.Value ?? usuario?.FindFirst(ClaimTypes.UserData)?.Value) : null,
-        oticaId = oticaAtivaId != Guid.Empty ? oticaAtivaId.ToString() : null,
-        oticaNome = nomeOtica,
-        oticasDisponiveis = oticasDisponiveis,
+        usuarioNome = resolvido?.Nome ?? "Colaborador",
+        usuarioPerfil = perfil?.ToString() ?? "Vendedor",
+        ehSistema,
+        ehDono,
+        ehAdmin,
+        ehAdminOuGerente = ehGestor,
+        // Permissões calculadas no servidor (o front só esconde botões; quem barra é o backend)
+        permissoes = new
+        {
+            gestao = ehGestor,
+            catalogo = ehGestor,
+            precos = ehGestor,
+            equipe = ehGestor,
+            caixa = ehGestor,
+            configuracoes = ehGestor,
+            cancelarOs = ehGestor,
+            excluirClientes = ehGestor,
+            trocarLoja = ehSistema || (ehDono && (resolvido?.OticasSelecionaveis.Count ?? 0) > 1),
+            criarOtica = ehSistema
+        },
+        usuarioFoto = resolvido?.FotoUrl,
+        oticaId = resolvido != null && resolvido.OticaAtivaId != Guid.Empty ? resolvido.OticaAtivaId.ToString() : null,
+        oticaNome = resolvido?.NomeOticaAtiva ?? "Ótica",
+        oticasDisponiveis = resolvido != null && resolvido.OticasSelecionaveis.Count > 0
+            ? resolvido.OticasSelecionaveis.Select(o => new { id = o.Id.ToString(), nome = o.Nome }).ToList()
+            : null,
         spotifyTokenAtivo = context.Session.GetString("SpotifyToken") != null
     });
 
@@ -280,7 +252,7 @@ app.Use(async (context, next) =>
     {
         foreach (var chave in new[] { "erro", "sucesso" })
         {
-            if (context.Items.TryGetValue(RETSYS.Web.Infrastructure.MensagemFlash.PrefixoItem + chave, out var valor)
+            if (context.Items.TryGetValue(MensagemFlash.PrefixoItem + chave, out var valor)
                 && valor is string texto && !string.IsNullOrWhiteSpace(texto))
             {
                 context.Session.SetString($"Flash:{chave}", texto);
@@ -303,22 +275,25 @@ app.MapControllerRoute(
     pattern: "{controller=Home}/{action=Index}/{id?}");
 
 // ==========================================
-// 4. CARGA INICIAL DE DADOS (DATABASE SEEDER)
+// 4. MIGRATIONS + CARGA INICIAL (DATABASE SEEDER)
 // ==========================================
 
 using (var escopo = app.Services.CreateScope())
 {
+    // Rotina interna sem usuário: libera explicitamente o acesso irrestrito neste escopo
+    escopo.ServiceProvider.GetRequiredService<ContextoTenant>().AtivarModoSistema();
+
     var contexto = escopo.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     var criptografia = escopo.ServiceProvider.GetRequiredService<IServicoCriptografia>();
-    
+
     // 🔥 MECÂNICA DE AUTO-SINCRONIZAÇÃO PREVENTIVA (EnsureCreated -> Migrations)
-    // Esse bloco corrige o banco do Render sem que você precise apagar nada na mão.
+    // Mantida por compatibilidade com bancos antigos criados sem o histórico de migrations.
     try
     {
         using (var comando = contexto.Database.GetDbConnection().CreateCommand())
         {
             await contexto.Database.OpenConnectionAsync();
-            
+
             // 1. Força a criação da tabela de controle do EF Core caso ela não exista
             comando.CommandText = """
                 CREATE TABLE IF NOT EXISTS "__EFMigrationsHistory" (
@@ -331,8 +306,8 @@ using (var escopo = app.Services.CreateScope())
 
             // 2. Descobre se a tabela 'clientes' já existe do histórico antigo do banco
             comando.CommandText = """
-                SELECT COUNT(*) FROM pg_class c 
-                JOIN pg_namespace n ON n.oid = c.relnamespace 
+                SELECT COUNT(*) FROM pg_class c
+                JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE c.relname = 'clientes' AND n.nspname = 'public';
             """;
             var bancoJaPossuiEstrutura = Convert.ToInt32(await comando.ExecuteScalarAsync()) > 0;
@@ -360,14 +335,10 @@ using (var escopo = app.Services.CreateScope())
         Console.WriteLine($"[Auto-Sync Banco Aviso]: {ex.Message}");
     }
 
-    // Agora o MigrateAsync vai rodar perfeitamente liso e sem tentar duplicar tabelas!
     await contexto.Database.MigrateAsync();
-    
+
     var seeder = new DatabaseSeeder(contexto, criptografia);
     await seeder.SemearDadosAsync();
-
-    // A antiga "Limpeza SQL Matriz" (renomear/fundir óticas chamadas "Matriz") foi removida:
-    // com o cadastro público, empresas distintas com o mesmo nome seriam fundidas em uma só.
-}    
+}
 
 app.Run();

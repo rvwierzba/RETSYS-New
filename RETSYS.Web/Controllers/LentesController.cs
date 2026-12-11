@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using RETSYS.Web.Infrastructure;
@@ -34,10 +35,13 @@ namespace RETSYS.Web.Controllers
             var oticaId = ObterOticaId();
             var matrizId = ObterMatrizIdEfetivo(oticaId, _context);
 
-            if (oticaId != Guid.Empty)
+            // Tabela-exemplo só é criada por quem pode gravar na ótica dona do catálogo (filial não grava na matriz)
+            var donoCatalogo = matrizId != Guid.Empty ? matrizId : oticaId;
+            if (oticaId != Guid.Empty && Tenant.PodeGravarNa(donoCatalogo))
             {
-                await GarantirLentesIniciais(matrizId != Guid.Empty ? matrizId : oticaId);
+                await GarantirLentesIniciais(donoCatalogo);
             }
+            var percentualPadrao = await ObterPercentualMeioParPadraoAsync();
 
             var lentes = await _context.Lentes
                 .Where(l => l.OticaId == oticaId || l.OticaId == matrizId)
@@ -82,11 +86,67 @@ namespace RETSYS.Web.Controllers
                     p.IndiceRefracao,
                     p.Tratamento,
                     PrecoCusto = isAdmin ? p.PrecoCusto : 0m,
-                    p.PrecoVenda
+                    p.PrecoVenda,
+                    p.PercentualMeioPar,
+                    PercentualMeioParEfetivo = p.PercentualMeioParEfetivo(percentualPadrao),
+                    PrecoMeioPar = p.CalcularPrecoMeioPar(percentualPadrao),
+                    // Linhas herdadas da matriz são somente leitura na filial
+                    Editavel = isAdmin && p.Lente != null && Tenant.PodeGravarNa(p.Lente.OticaId)
                 }),
                 TratamentosSugeridos = tratamentosSugeridos,
-                IsAdmin = isAdmin
+                IsAdmin = isAdmin,
+                PercentualMeioParPadrao = percentualPadrao
             });
+        }
+
+        private static decimal? NormalizarPercentual(decimal? percentual) =>
+            percentual is > 0 and <= 100 ? Math.Round(percentual.Value, 2) : null;
+
+        /// <summary>% padrão do meio par da ótica ativa (ConfiguracaoLoja), 50% se não configurado.</summary>
+        private async Task<decimal> ObterPercentualMeioParPadraoAsync()
+        {
+            var oticaId = ObterOticaId();
+            var percentual = await _context.ConfiguracoesLoja
+                .Where(c => c.OticaId == oticaId)
+                .Select(c => (decimal?)c.PercentualMeioPar)
+                .FirstOrDefaultAsync();
+            return percentual is > 0 ? percentual.Value : 50m;
+        }
+
+        /// <summary>
+        /// Define o % padrão cobrado no MEIO PAR (uma lente) em relação ao valor de tabela do par.
+        /// Ex.: 60 → meio par de uma lente de R$ 400,00 sai por R$ 240,00. Somente gestão.
+        /// </summary>
+        [HttpPost("/lentes/meio-par")]
+        [Authorize(Policy = Politicas.Gestao)]
+        public async Task<IActionResult> SalvarPercentualMeioPar([FromBody] MeioParInput input)
+        {
+            if (input == null || input.Percentual <= 0 || input.Percentual > 100)
+            {
+                MensagemFlash.Definir(HttpContext, "erro", "Informe um percentual entre 1 e 100.");
+                return RedirectToAction(nameof(Index));
+            }
+
+            var oticaId = ObterOticaId();
+            if (oticaId == Guid.Empty)
+            {
+                MensagemFlash.Definir(HttpContext, "erro", "Ótica não identificada. Faça login novamente.");
+                return RedirectToAction(nameof(Index));
+            }
+
+            var config = await _context.ConfiguracoesLoja.FirstOrDefaultAsync(c => c.OticaId == oticaId);
+            if (config == null)
+            {
+                var otica = await _context.Oticas.FirstOrDefaultAsync(o => o.Id == oticaId);
+                config = new ConfiguracaoLoja { OticaId = oticaId, NomeLoja = otica?.Nome ?? "Ótica", Cnpj = "" };
+                _context.ConfiguracoesLoja.Add(config);
+            }
+
+            config.PercentualMeioPar = Math.Round(input.Percentual, 2);
+            await _context.SaveChangesAsync();
+
+            MensagemFlash.Definir(HttpContext, "sucesso", $"Meio par configurado: {config.PercentualMeioPar:0.##}% do valor de tabela.");
+            return RedirectToAction(nameof(Index));
         }
 
         // =========================================================================
@@ -143,7 +203,8 @@ namespace RETSYS.Web.Controllers
                 return Ok(new
                 {
                     surfacada = false,
-                    precoVenda = precoMatriz.PrecoVenda
+                    precoVenda = precoMatriz.PrecoVenda,
+                    precoMeioPar = precoMatriz.CalcularPrecoMeioPar(await ObterPercentualMeioParPadraoAsync())
                 });
             }
             catch (Exception ex)
@@ -244,6 +305,12 @@ namespace RETSYS.Web.Controllers
         [HttpPost("/lentes/precos")]
         public async Task<IActionResult> CriarPreco([FromBody] NovoLentePrecoInput input)
         {
+            if (!EhAdministrador())
+            {
+                MensagemFlash.Definir(HttpContext, "erro", "Apenas a gestão pode cadastrar preços na tabela de lentes.");
+                return RedirectToAction(nameof(Index));
+            }
+
             try
             {
                 if (input == null || string.IsNullOrWhiteSpace(input.Tipo))
@@ -314,6 +381,7 @@ namespace RETSYS.Web.Controllers
                     Tratamento = string.IsNullOrWhiteSpace(input.Tratamento) ? null : input.Tratamento.Trim(),
                     PrecoCusto = input.PrecoCusto,
                     PrecoVenda = input.PrecoVenda,
+                    PercentualMeioPar = NormalizarPercentual(input.PercentualMeioPar),
                     Ativo = true
                 };
 
@@ -483,6 +551,7 @@ namespace RETSYS.Web.Controllers
                 preco.Tratamento = string.IsNullOrWhiteSpace(input.Tratamento) ? null : input.Tratamento.Trim();
                 preco.PrecoCusto = input.PrecoCusto;
                 preco.PrecoVenda = input.PrecoVenda;
+                preco.PercentualMeioPar = NormalizarPercentual(input.PercentualMeioPar);
 
                 await _context.SaveChangesAsync();
                 return RedirectToAction(nameof(Index));
@@ -683,5 +752,12 @@ namespace RETSYS.Web.Controllers
         public string? Tratamento { get; set; }
         public decimal PrecoCusto { get; set; }
         public decimal PrecoVenda { get; set; }
+        /// <summary>% do meio par só desta linha (vazio = padrão da ótica).</summary>
+        public decimal? PercentualMeioPar { get; set; }
+    }
+
+    public class MeioParInput
+    {
+        public decimal Percentual { get; set; }
     }
 }

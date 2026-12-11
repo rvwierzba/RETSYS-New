@@ -204,7 +204,7 @@
             <span class="text-emerald-400 text-[10px]">R$</span>
           </div>
           <div class="space-y-1">
-            <Link 
+            <Link v-if="temPermissaoAdmin"
               href="/caixa" 
               :class="itemClasses('/caixa', true)"
               @click="sidebarMobileAberta = false"
@@ -638,7 +638,9 @@ const authData = computed(() => page.props.auth || {})
 const perfil = computed(() => authData.value.usuarioPerfil || 'Vendedor')
 const ehSistema = computed(() => !!authData.value.ehSistema || perfil.value === 'Sistema')
 const ehDono = computed(() => !!authData.value.ehDono || perfil.value === 'Dono')
-const temPermissaoAdmin = computed(() => ehSistema.value || ehDono.value || perfil.value === 'Admin' || perfil.value === 'Gerente')
+// Permissões calculadas no servidor (Program.cs → auth.permissoes); o backend é quem realmente barra
+const permissoes = computed(() => authData.value.permissoes || {})
+const temPermissaoAdmin = computed(() => !!permissoes.value.gestao)
 const nomeUsuario = computed(() => authData.value.usuarioNome || 'Colaborador')
 const fotoPerfil = computed(() => authData.value.usuarioFoto || null)
 const nomeOtica = computed(() => authData.value.oticaNome || 'Ótica RETSYS')
@@ -654,7 +656,7 @@ const oticasDisponiveis = computed(() => {
 
 // O seletor de óticas é exibido para Donos, Administradores, Gerentes e Perfil Sistema sempre que houver mais de 1 loja
 const podeAlternarOtica = computed(() => {
-  return ehSistema.value || ((ehDono.value || temPermissaoAdmin.value) && oticasDisponiveis.value.length > 1)
+  return !!permissoes.value.trocarLoja && oticasDisponiveis.value.length > 1
 })
 
 const itemClasses = (href, exact = false, excludes = []) => {

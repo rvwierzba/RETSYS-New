@@ -71,6 +71,7 @@ namespace RETSYS.Web.Controllers
         /// Permite aos gestores do Sistema cadastrar uma nova Ótica rapidamente.
         /// </summary>
         [HttpPost("/sistema/criar-otica")]
+        [Authorize(Policy = Politicas.Sistema)]
         public async Task<IActionResult> CriarOtica([FromBody] DtoCriarOtica requisicao)
         {
             if (!EhSistema())

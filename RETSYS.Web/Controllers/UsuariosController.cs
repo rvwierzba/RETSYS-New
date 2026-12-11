@@ -11,7 +11,7 @@ using RETSYS.Infrastructure.Data;
 
 namespace RETSYS.Web.Controllers;
 
-[Authorize]
+[Authorize(Policy = Politicas.Gestao)]
 public class UsuariosController : TenantController
 {
     private readonly ApplicationDbContext _context;
@@ -123,7 +123,8 @@ public class UsuariosController : TenantController
             return RedirectToAction(nameof(Index));
         }
 
-        var emailExiste = await _context.Usuarios
+        // E-mail é único no sistema inteiro (índice único): checa todas as óticas, sem expor nada
+        var emailExiste = await _context.Usuarios.IgnoreQueryFilters()
             .AnyAsync(u => u.Email.ToLower() == model.Email.Trim().ToLower());
 
         if (emailExiste)
@@ -227,7 +228,8 @@ public class UsuariosController : TenantController
             return RedirectToAction(nameof(Index));
         }
 
-        var emailExiste = await _context.Usuarios
+        // E-mail é único no sistema inteiro (índice único): checa todas as óticas, sem expor nada
+        var emailExiste = await _context.Usuarios.IgnoreQueryFilters()
             .AnyAsync(u => u.Email.ToLower() == model.Email.Trim().ToLower() && u.Id != id);
 
         if (emailExiste)

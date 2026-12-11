@@ -24,6 +24,8 @@ namespace RETSYS.Domain.Entities
         public int? Parcelas { get; set; } = 1;
         public decimal ValorArmacao { get; set; } // Preço de venda da armação no momento da OS
         public decimal ValorLente { get; set; }   // Preço de venda da lente (LentePreco) no momento da OS
+        /// <summary>Cliente levou apenas UMA lente (meio par): ValorLente = PrecoVenda × % meio par.</summary>
+        public bool MeioPar { get; set; } = false;
 
         // =========================================================================
         // SEÇÃO 5: ENTRADA E SALDO RESTANTE

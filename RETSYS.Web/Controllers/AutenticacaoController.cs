@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using InertiaCore;
 using RETSYS.Infrastructure.Data;
 using RETSYS.Domain.Interfaces;
+using RETSYS.Infrastructure.Tenancy;
 
 namespace RETSYS.Web.Controllers
 {
@@ -13,11 +14,13 @@ namespace RETSYS.Web.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IServicoCriptografia _criptografia;
+        private readonly ContextoTenant _tenant;
 
-        public AutenticacaoController(ApplicationDbContext context, IServicoCriptografia criptografia)
+        public AutenticacaoController(ApplicationDbContext context, IServicoCriptografia criptografia, ContextoTenant tenant)
         {
             _context = context;
             _criptografia = criptografia;
+            _tenant = tenant;
         }
 
         // 1. Renderiza a Tela de Login (GET)
@@ -32,41 +35,32 @@ namespace RETSYS.Web.Controllers
         [HttpPost("/login")]
         public async Task<IActionResult> Autenticar([FromBody] DtoLogin requisicao)
         {
-            // Busca o usuário pelo e-mail informado
-            // E-mail sem diferenciar maiúsculas/espaços (cadastros antigos gravaram o e-mail como digitado)
-            var emailLogin = (requisicao.Email ?? string.Empty).Trim().ToLower();
-            var usuario = await _context.Usuarios
-                .Include(u => u.Otica)
-                .FirstOrDefaultAsync(u => u.Email.ToLower() == emailLogin && u.Ativo);
-
-            // Se não achar ou a senha encriptada não bater, devolve erro
-            if (usuario == null || string.IsNullOrEmpty(requisicao.Senha) || !_criptografia.VerificarSenha(requisicao.Senha, usuario.SenhaHash))
+            // Login acontece sem usuário autenticado: o ContextoTenant está bloqueado (não enxerga nada).
+            // Elevamos SÓ este trecho, que filtra pelo próprio e-mail informado.
+            Domain.Entities.Usuario? usuario;
+            using (_tenant.Elevar())
             {
-                // Injeta uma mensagem de erro temporária que o Inertia repassa pro Vue
-                MensagemFlash.Definir(HttpContext, "erro", "Credenciais inválidas ou usuário inativo.");
-                return RedirectToAction(nameof(Login));
+                var emailLogin = (requisicao.Email ?? string.Empty).Trim().ToLower();
+                usuario = await _context.Usuarios
+                    .Include(u => u.Otica)
+                    .FirstOrDefaultAsync(u => u.Email.ToLower() == emailLogin && u.Ativo);
+
+                // Se não achar ou a senha encriptada não bater, devolve erro
+                if (usuario == null || string.IsNullOrEmpty(requisicao.Senha) || !_criptografia.VerificarSenha(requisicao.Senha, usuario.SenhaHash))
+                {
+                    MensagemFlash.Definir(HttpContext, "erro", "Credenciais inválidas ou usuário inativo.");
+                    return RedirectToAction(nameof(Login));
+                }
+
+                // Atualiza e grava no banco a data e hora do último login
+                usuario.UltimoAcesso = DateTime.UtcNow;
+                await _context.SaveChangesAsync();
             }
 
-            // Atualiza e grava no banco a data e hora do último login
-            usuario.UltimoAcesso = DateTime.UtcNow;
-            await _context.SaveChangesAsync();
+            // Sessão nova: nenhuma loja selecionada herdada de outro usuário no mesmo navegador
+            HttpContext.Session.Remove("OticaAtivaId");
 
-            string nomeOtica = usuario.Otica?.Nome ?? "Ótica RETSYS";
-
-            // Cria os "crachás" (Claims) de identificação do usuário dentro do sistema
-            var credenciais = new List<Claim>
-            {
-                new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
-                new Claim(ClaimTypes.Name, usuario.Nome),
-                new Claim(ClaimTypes.Email, usuario.Email),
-                new Claim(ClaimTypes.Role, usuario.Perfil.ToString()), // Vendedor, Gerente ou Admin
-                new Claim("Filial", usuario.FilialLoja),
-                new Claim("OticaId", usuario.OticaId.ToString()), // Isolamento Multi-Tenant
-                new Claim("OticaNome", nomeOtica)
-            };
-
-            var identidade = new ClaimsIdentity(credenciais, "Cookies");
-            var principal = new ClaimsPrincipal(identidade);
+            var principal = AutenticacaoClaims.CriarPrincipal(usuario, usuario.Otica?.Nome ?? "Ótica RETSYS");
 
             // Grava o cookie criptografado no navegador do usuário
             await HttpContext.SignInAsync("Cookies", principal);

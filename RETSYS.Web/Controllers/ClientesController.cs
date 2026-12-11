@@ -419,6 +419,7 @@ namespace RETSYS.Web.Controllers
 
         // 6. Exclusão de Cliente
         [HttpPost("/clientes/excluir/{id:guid}")]
+        [Authorize(Policy = Politicas.Gestao)]
         public async Task<IActionResult> Excluir(Guid id)
         {
             var oticaId = ObterOticaId();

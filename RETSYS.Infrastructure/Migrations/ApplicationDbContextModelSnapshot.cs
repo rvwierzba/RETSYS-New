@@ -367,19 +367,91 @@ namespace RETSYS.Infrastructure.Migrations
                     b.Property<Guid>("OticaId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal>("PercentualMeioPar")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(5, 2)
+                        .HasColumnType("numeric(5,2)")
+                        .HasDefaultValue(50.00m);
+
                     b.Property<string>("PixApiKey")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
 
+                    b.Property<string>("WhatsappApiToken")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("WhatsappApiUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<bool>("WhatsappAutoAniversario")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsappAutoOsCriada")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsappAutoOsPronta")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsappAutoParcelaVencendo")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsappAutoPosVenda")
+                        .HasColumnType("boolean");
+
+                    b.Property<bool>("WhatsappAutoRecall")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("WhatsappClientToken")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int>("WhatsappDiasAntesVencimento")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(2);
+
+                    b.Property<int>("WhatsappHoraRotinaDiaria")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(9);
+
+                    b.Property<string>("WhatsappInstancia")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("WhatsappMsgAniversarioTemplate")
+                        .HasColumnType("text");
+
                     b.Property<string>("WhatsappMsgCadastroTemplate")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WhatsappMsgParcelaTemplate")
+                        .HasColumnType("text");
+
+                    b.Property<string>("WhatsappMsgPosVendaTemplate")
                         .HasColumnType("text");
 
                     b.Property<string>("WhatsappMsgProntoTemplate")
                         .HasColumnType("text");
 
+                    b.Property<string>("WhatsappMsgRecallTemplate")
+                        .HasColumnType("text");
+
                     b.Property<string>("WhatsappNumero")
                         .HasMaxLength(30)
                         .HasColumnType("character varying(30)");
+
+                    b.Property<string>("WhatsappProvedor")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("MANUAL");
+
+                    b.Property<DateTime?>("WhatsappUltimaRotinaDiaria")
+                        .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
 
@@ -543,6 +615,10 @@ namespace RETSYS.Infrastructure.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("lente_id");
 
+                    b.Property<decimal?>("PercentualMeioPar")
+                        .HasColumnType("decimal(5,2)")
+                        .HasColumnName("percentual_meio_par");
+
                     b.Property<decimal>("PrecoCusto")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)")
@@ -600,6 +676,77 @@ namespace RETSYS.Infrastructure.Migrations
                     b.HasIndex("OticaId");
 
                     b.ToTable("marcas", (string)null);
+                });
+
+            modelBuilder.Entity("RETSYS.Domain.Entities.MensagemWhatsapp", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ChaveDeduplicacao")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<Guid?>("ClienteId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EnviadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("OrdemServicoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OticaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParcelaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ProximaTentativaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Telefone")
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<int>("Tentativas")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Texto")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Tipo")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)");
+
+                    b.Property<string>("UltimoErro")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ClienteId");
+
+                    b.HasIndex("OrdemServicoId");
+
+                    b.HasIndex("OticaId", "ChaveDeduplicacao");
+
+                    b.HasIndex("OticaId", "CriadoEm");
+
+                    b.HasIndex("Status", "ProximaTentativaEm");
+
+                    b.ToTable("mensagens_whatsapp", (string)null);
                 });
 
             modelBuilder.Entity("RETSYS.Domain.Entities.OrdemServico", b =>
@@ -841,6 +988,9 @@ namespace RETSYS.Infrastructure.Migrations
 
                     b.Property<Guid?>("LentePrecoId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("MeioPar")
+                        .HasColumnType("boolean");
 
                     b.Property<bool>("PagamentoConferido")
                         .HasColumnType("boolean");
@@ -1475,6 +1625,31 @@ namespace RETSYS.Infrastructure.Migrations
                         .HasForeignKey("OticaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.Navigation("Otica");
+                });
+
+            modelBuilder.Entity("RETSYS.Domain.Entities.MensagemWhatsapp", b =>
+                {
+                    b.HasOne("RETSYS.Domain.Entities.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("RETSYS.Domain.Entities.OrdemServico", "OrdemServico")
+                        .WithMany()
+                        .HasForeignKey("OrdemServicoId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.HasOne("RETSYS.Domain.Entities.Otica", "Otica")
+                        .WithMany()
+                        .HasForeignKey("OticaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("OrdemServico");
 
                     b.Navigation("Otica");
                 });

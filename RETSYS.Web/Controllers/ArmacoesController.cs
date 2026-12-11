@@ -63,6 +63,7 @@ public class ArmacoesController : TenantController
 
     // POST: /armacoes
     [HttpPost("/armacoes")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Store([FromBody] DtoNovaArmacao model)
     {
         var oticaId = ObterOticaId();
@@ -116,6 +117,7 @@ public class ArmacoesController : TenantController
 
     // POST: /armacoes/editar/{id:guid}
     [HttpPost("/armacoes/editar/{id:guid}")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Editar(Guid id, [FromBody] DtoEditarArmacao model)
     {
         var oticaId = ObterOticaId();
@@ -173,6 +175,7 @@ public class ArmacoesController : TenantController
 
     // POST: /armacoes/excluir/{id:guid}
     [HttpPost("/armacoes/excluir/{id:guid}")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var oticaId = ObterOticaId();

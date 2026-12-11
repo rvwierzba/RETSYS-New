@@ -1,12 +1,61 @@
 using Microsoft.EntityFrameworkCore;
 using RETSYS.Domain.Entities;
+using RETSYS.Infrastructure.Tenancy;
 
 namespace RETSYS.Infrastructure.Data
 {
+    /// <summary>
+    /// Contexto EF Core do RETSYS.
+    ///
+    /// ISOLAMENTO MULTI-ÓTICA (defesa em profundidade, ver docs/multi-tenancy.md):
+    ///  1. Filtros globais (HasQueryFilter) em todas as entidades da ótica: nenhuma consulta devolve
+    ///     dados de óticas fora de <see cref="ContextoTenant.OticasPermitidas"/>, mesmo que o controller
+    ///     esqueça o "Where OticaId == ...".
+    ///  2. <see cref="GuardiaoIsolamento"/> no SaveChanges: bloqueia inserir/alterar/excluir registros
+    ///     de outra ótica e referenciar (FK) registros que o usuário não enxerga.
+    ///  Sem ContextoTenant (testes/design-time) os filtros ficam desligados.
+    /// </summary>
     public class ApplicationDbContext : DbContext
     {
+        private readonly ContextoTenant? _tenant;
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
+        }
+
+        public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options, ContextoTenant tenant) : base(options)
+        {
+            _tenant = tenant;
+        }
+
+        /// <summary>Contexto de isolamento da requisição (nulo em testes/design-time).</summary>
+        public ContextoTenant? Tenant => _tenant;
+
+        // Membros lidos pelos filtros globais (o EF os parametriza a cada consulta desta instância)
+        private bool FiltroDesligado => _tenant == null || _tenant.IgnorarFiltros;
+        private Guid[] OticasPermitidasFiltro => _tenant?.OticasPermitidas ?? Array.Empty<Guid>();
+        private Guid[] OticasCatalogoFiltro => _tenant?.OticasCatalogo ?? Array.Empty<Guid>();
+
+        public override int SaveChanges(bool acceptAllChangesOnSuccess)
+        {
+            AntesDeSalvar();
+            return base.SaveChanges(acceptAllChangesOnSuccess);
+        }
+
+        public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+        {
+            AntesDeSalvar();
+            return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+        }
+
+        private void AntesDeSalvar()
+        {
+            ChangeTracker.DetectChanges();
+            GatilhosWhatsapp.EnfileirarEventos(this);
+            if (!FiltroDesligado)
+            {
+                new GuardiaoIsolamento(this, _tenant!).Validar();
+            }
         }
 
         public DbSet<Otica> Oticas => Set<Otica>();
@@ -29,6 +78,7 @@ namespace RETSYS.Infrastructure.Data
         public DbSet<Comissao> Comissoes => Set<Comissao>();
         public DbSet<FechamentoComissao> FechamentosComissao => Set<FechamentoComissao>();
         public DbSet<OsAuditoriaLog> OsAuditoriaLogs => Set<OsAuditoriaLog>();
+        public DbSet<MensagemWhatsapp> MensagensWhatsapp => Set<MensagemWhatsapp>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -469,6 +519,20 @@ namespace RETSYS.Infrastructure.Data
                 b.Property(c => c.WhatsappNumero).HasMaxLength(30);
                 b.Property(c => c.WhatsappMsgCadastroTemplate).HasColumnType("text");
                 b.Property(c => c.WhatsappMsgProntoTemplate).HasColumnType("text");
+                b.Property(c => c.WhatsappMsgAniversarioTemplate).HasColumnType("text");
+                b.Property(c => c.WhatsappMsgRecallTemplate).HasColumnType("text");
+                b.Property(c => c.WhatsappMsgPosVendaTemplate).HasColumnType("text");
+                b.Property(c => c.WhatsappMsgParcelaTemplate).HasColumnType("text");
+                b.Property(c => c.PercentualMeioPar).HasPrecision(5, 2).HasDefaultValue(50.00m);
+                b.Property(c => c.WhatsappProvedor).HasMaxLength(20).IsRequired().HasDefaultValue(ProvedoresWhatsapp.Manual);
+                b.Property(c => c.WhatsappApiUrl).HasMaxLength(300);
+                b.Property(c => c.WhatsappApiToken).HasMaxLength(500);
+                b.Property(c => c.WhatsappInstancia).HasMaxLength(150);
+                b.Property(c => c.WhatsappClientToken).HasMaxLength(500);
+                b.Property(c => c.WhatsappHoraRotinaDiaria).HasDefaultValue(9);
+                b.Property(c => c.WhatsappDiasAntesVencimento).HasDefaultValue(2);
+                b.Ignore(c => c.WhatsappAutomacaoAtiva);
+                b.Ignore(c => c.PixAtivo);
 
                 b.HasOne(c => c.Otica)
                  .WithMany()
@@ -560,6 +624,78 @@ namespace RETSYS.Infrastructure.Data
                  .HasForeignKey(a => a.UsuarioId)
                  .OnDelete(DeleteBehavior.Restrict);
             });
+
+            // MENSAGENS_WHATSAPP (fila de envio automático)
+            modelBuilder.Entity<MensagemWhatsapp>(b =>
+            {
+                b.ToTable("mensagens_whatsapp");
+                b.HasKey(m => m.Id);
+                b.Property(m => m.Tipo).HasMaxLength(30).IsRequired();
+                b.Property(m => m.Status).HasMaxLength(20).IsRequired();
+                b.Property(m => m.Telefone).HasMaxLength(30);
+                b.Property(m => m.Texto).HasColumnType("text");
+                b.Property(m => m.UltimoErro).HasMaxLength(1000);
+                b.Property(m => m.ChaveDeduplicacao).HasMaxLength(150).IsRequired();
+
+                b.HasOne(m => m.Otica)
+                 .WithMany()
+                 .HasForeignKey(m => m.OticaId)
+                 .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne(m => m.Cliente)
+                 .WithMany()
+                 .HasForeignKey(m => m.ClienteId)
+                 .IsRequired(false)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasOne(m => m.OrdemServico)
+                 .WithMany()
+                 .HasForeignKey(m => m.OrdemServicoId)
+                 .IsRequired(false)
+                 .OnDelete(DeleteBehavior.Cascade);
+
+                b.HasIndex(m => new { m.Status, m.ProximaTentativaEm });
+                b.HasIndex(m => new { m.OticaId, m.ChaveDeduplicacao });
+                b.HasIndex(m => new { m.OticaId, m.CriadoEm });
+            });
+
+            ConfigurarFiltrosDeIsolamento(modelBuilder);
+        }
+
+        /// <summary>
+        /// Filtros globais de isolamento por ótica. Valem para TODA consulta LINQ (inclusive Include,
+        /// Any, Count, ExecuteUpdate/ExecuteDelete). Para desligar pontualmente use IgnoreQueryFilters()
+        /// — e só em código que filtra a ótica explicitamente (login, rotinas internas).
+        /// </summary>
+        private void ConfigurarFiltrosDeIsolamento(ModelBuilder modelBuilder)
+        {
+            // Ótica: a própria rede + a matriz (nome da matriz/catálogo herdado)
+            modelBuilder.Entity<Otica>().HasQueryFilter(o => FiltroDesligado || OticasCatalogoFiltro.Contains(o.Id));
+
+            // Entidades com OticaId direto
+            modelBuilder.Entity<Usuario>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<Marca>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<Armacao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<Cliente>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<ReceitaCliente>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<VendaBalcao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<OrdemServico>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<ConfiguracaoLoja>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<OsAuditoriaLog>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<MensagemWhatsapp>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+
+            // Catálogo de lentes: filiais leem a tabela da matriz (gravação continua restrita pelo Guardião)
+            modelBuilder.Entity<Lente>().HasQueryFilter(e => FiltroDesligado || OticasCatalogoFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<LentePreco>().HasQueryFilter(e => FiltroDesligado || OticasCatalogoFiltro.Contains(e.Lente.OticaId));
+
+            // Entidades filhas (sem OticaId próprio): herdam a ótica do registro pai
+            modelBuilder.Entity<OsReceita>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OrdemServico.OticaId));
+            modelBuilder.Entity<OsFinanceiro>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OrdemServico.OticaId));
+            modelBuilder.Entity<ParcelaPagamento>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OrdemServico.OticaId));
+            modelBuilder.Entity<Comissao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OrdemServico.OticaId));
+            modelBuilder.Entity<ItemVendaBalcao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.VendaBalcao.OticaId));
+            modelBuilder.Entity<FechamentoComissao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.Vendedor.OticaId));
+            modelBuilder.Entity<ConfiguracaoComissao>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.UpdatedBy.OticaId));
         }
     }
 }

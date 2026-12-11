@@ -10,6 +10,7 @@ using System.Security.Claims;
 using RETSYS.Infrastructure.Data;
 using RETSYS.Domain.Entities;
 using RETSYS.Domain.Enums;
+using RETSYS.Infrastructure.Tenancy;
 
 namespace RETSYS.Web.Controllers
 {
@@ -59,93 +60,33 @@ namespace RETSYS.Web.Controllers
         }
 
         /// <summary>
-        /// Obtém a Ótica ativa de acordo com o Perfil do Usuário:
-        /// - Para perfil SISTEMA: usa a ótica ativa selecionada na sessão (ou fallback).
-        /// - Para perfil DONO: usa a ótica da sessão se pertencer à sua rede (Matriz/Filiais), ou a loja padrão da sua conta.
-        /// - Para perfis ADMIN e VENDEDOR: SEMPRE a ótica vinculada ao seu usuário.
+        /// Contexto de isolamento resolvido pelo ResolvedorTenantMiddleware (a partir do banco, 1x por request).
         /// </summary>
-        protected Guid ObterOticaId()
-        {
-            var context = HttpContext.RequestServices.GetService<ApplicationDbContext>();
-
-            // 1. Perfil SISTEMA (Super-usuário/Teste): Seletor de Ótica livre via Sessão
-            if (EhSistema())
-            {
-                var sessaoOticaId = HttpContext.Session.GetString("OticaAtivaId");
-                if (Guid.TryParse(sessaoOticaId, out var oticaSessao) && oticaSessao != Guid.Empty)
-                {
-                    if (context != null)
-                    {
-                        var oticaExiste = context.Oticas.Any(o => o.Id == oticaSessao);
-                        if (oticaExiste)
-                        {
-                            return oticaSessao;
-                        }
-                    }
-                    else
-                    {
-                        return oticaSessao;
-                    }
-                }
-            }
-
-            // 2. Perfil DONO (Proprietário da Rede): Seletor restrito às lojas da sua rede
-            if (EhDono() && context != null)
-            {
-                var sessaoOticaId = HttpContext.Session.GetString("OticaAtivaId");
-                if (Guid.TryParse(sessaoOticaId, out var oticaSessao) && oticaSessao != Guid.Empty)
-                {
-                    var oticaUsuarioId = ObterOticaUsuarioLogado(context);
-                    if (oticaUsuarioId != Guid.Empty)
-                    {
-                        var matrizId = ObterMatrizIdEfetivo(oticaUsuarioId, context);
-                        bool pertenceARede = context.Oticas.Any(o => o.Id == oticaSessao && (o.Id == matrizId || o.MatrizId == matrizId));
-                        if (pertenceARede)
-                        {
-                            return oticaSessao;
-                        }
-                    }
-                }
-            }
-
-            // 3. Perfis ADMIN, VENDEDOR (e fallback Dono): Vínculo OBRIGATÓRIO com o Usuário
-            if (context != null)
-            {
-                var oticaDoUsuario = ObterOticaUsuarioLogado(context);
-                if (oticaDoUsuario != Guid.Empty)
-                {
-                    return oticaDoUsuario;
-                }
-            }
-
-            var claim = User.FindFirst("OticaId")?.Value;
-            if (Guid.TryParse(claim, out var oticaIdClaim) && oticaIdClaim != Guid.Empty)
-            {
-                return oticaIdClaim;
-            }
-
-            // Sem vínculo de loja não há fallback: retornar outra ótica vazaria dados entre lojas
-            return Guid.Empty;
-        }
+        protected ContextoTenant Tenant => HttpContext.RequestServices.GetRequiredService<ContextoTenant>();
 
         /// <summary>
-        /// Lojas que o usuário logado pode consultar:
+        /// Ótica ativa do usuário (resolvida no middleware):
+        /// - SISTEMA: a escolhida no seletor (sessão) ou a do seu cadastro.
+        /// - DONO: a escolhida no seletor se for da sua rede; senão a do seu cadastro.
+        /// - ADMIN e VENDEDOR: SEMPRE a ótica do seu cadastro (Usuario.OticaId).
+        /// Guid.Empty quando não há usuário/vínculo — nunca há fallback para "outra" ótica.
+        /// </summary>
+        protected Guid ObterOticaId() => Tenant.OticaAtivaId;
+
+        /// <summary>
+        /// Lojas que o usuário logado pode consultar/gravar:
         /// - Sistema: todas as óticas.
         /// - Dono: Matriz + Filiais da sua rede.
-        /// - Admin, Gerente e Vendedor: somente a loja ativa.
+        /// - Admin e Vendedor: somente a própria loja.
+        /// É exatamente o mesmo conjunto aplicado pelos filtros globais do EF.
         /// </summary>
         protected List<Guid> ObterOticasPermitidas(ApplicationDbContext context)
         {
-            var oticaId = ObterOticaId();
             if (EhSistema())
             {
-                return context.Oticas.AsNoTracking().Select(o => o.Id).ToList();
+                return context.Oticas.IgnoreQueryFilters().AsNoTracking().Select(o => o.Id).ToList();
             }
-            if (EhDono())
-            {
-                return ObterIdsOticasDaRede(oticaId, context);
-            }
-            return oticaId == Guid.Empty ? new List<Guid>() : new List<Guid> { oticaId };
+            return Tenant.OticasPermitidas.ToList();
         }
 
         /// <summary>

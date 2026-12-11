@@ -4,7 +4,12 @@
 
 ### 1.1 Autenticação, Usuários e Multi-Tenancy
 - **Autenticação por Cookie**: Implementada via ASP.NET Core Authentication (`/login`, `/logout`), armazenando perfil (`Admin`, `Gerente`, `Vendedor`, `Dono`) e `OticaId` nas claims.
-- **Isolamento de Tenant**: Baseado na classe abstrata `TenantController` (agora com `[Authorize]` herdado por todos os controllers de negócio), garantindo que todas as consultas ao banco filtrem obrigatoriamente pelo `OticaId` ativo.
+- **Isolamento de Tenant em 3 camadas (2026-12-11, ver `docs/multi-tenancy.md`)**:
+  1. `ResolvedorTenantMiddleware` resolve usuário/perfil/loja **do banco** a cada request e preenche o `ContextoTenant`; usuário desativado cai na hora, perfil/loja alterados reemitem o cookie.
+  2. Filtros globais `HasQueryFilter` em todas as entidades da ótica (filhas via pai; catálogo de lentes inclui a matriz).
+  3. `GuardiaoIsolamento` no `SaveChanges`: posse, posse do pai, FKs visíveis, OticaId gravado no banco.
+- **TenantController** (`[Authorize]`, herdado por todos os controllers de negócio) continua filtrando pelo `OticaId` ativo; `ObterOticaId()`/`ObterOticasPermitidas()` leem o `ContextoTenant`.
+- **Perfis (ver `docs/perfis-e-permissoes.md`)**: Vendedor, Admin (gestor da loja), Dono (rede), Sistema. Políticas `Politicas.Gestao`/`Politicas.Sistema`; `auth.permissoes` no front.
   - `ObterOticasPermitidas()`: Admin/Gerente/Vendedor → somente a própria loja; Dono → Matriz + Filiais da rede; Sistema → todas.
   - `ResolverFiltroLojas(lojaId)`: valida o `?lojaId=` das telas contra as lojas permitidas (um `lojaId` de outra loja é ignorado). Usado em `/ordens`, `/vendas` e `/caixa/fechamento`.
   - Sem vínculo de loja não há mais fallback para "a primeira ótica do banco".
@@ -88,6 +93,15 @@
 ### 1.9 Comissões & Fechamento
 - Extrato individual de vendedoras (`/minhas-comissoes`) e painel administrativo (`/admin/comissoes`, `/admin/fechamento`) com status `ABERTO`, `FECHADO`, `PAGO`.
 
+### 1.9.1 Meio Par na Tabela de Lentes (2026-12-11)
+- % padrão por ótica (`ConfiguracaoLoja.PercentualMeioPar`, 50%) e opcional por linha (`LentePreco.PercentualMeioPar`), configurados só pela gestão em `/lentes`.
+- Checkbox "Meio par (apenas 1 lente)" na emissão e na edição da OS (`OsFinanceiro.MeioPar`). Ver `docs/tabela-precos-meio-par.md`.
+
+### 1.9.2 WhatsApp Automático (2026-12-11)
+- Fila `mensagens_whatsapp` + `WhatsAppWorker` (BackgroundService). Provedores: Evolution API, Z-API, Webhook (MANUAL = só botões).
+- Gatilhos: OS registrada, óculos pronto (no `SaveChanges`), aniversário, recall, pós-venda, parcela a vencer (rotina diária por ótica). Janela 08–21h BRT, retentativas, deduplicação, teste e fila em `/configuracoes`. Ver `docs/whatsapp.md`.
+- **Para funcionar em produção** o gestor de cada ótica precisa escolher o provedor, informar as credenciais e ligar os gatilhos.
+
 ### 1.10 Catálogo Óptico Enriquecido
 - Armações detalhadas com Formato (Aviador, Redondo, Quadrado, Gatinho, Retangular, etc.), Gênero, Aro, Ponte e Haste.
 - Tabela de Lentes com índices de refração (1.56, 1.67, 1.74), tratamentos (Crizal, BlueControl, Antirreflexo) e flag de surfaçagem.
@@ -97,7 +111,9 @@
 ## 2. Status de Build, Testes e Conformidade
 
 - **Backend .NET 10**: Compilação via MSBuild com **0 Erros e 0 Avisos**.
-- **Testes automatizados**: `dotnet test RETSYS.Tests/RETSYS.Tests.csproj` → **27 aprovados, 0 falhas** (inclui `ConversorJsonToleranteTests`).
+- **Testes automatizados**: `dotnet test RETSYS.Tests/RETSYS.Tests.csproj` → **58 aprovados, 0 falhas** (inclui `IsolamentoGlobalTests`, `MeioParEWhatsAppAutomacaoTests`, `ConversorJsonToleranteTests`).
+- **Testes ponta a ponta (11/12/2026)**: cópia local do backup com as migrations aplicadas; perfis Admin, Vendedor, Admin de filial, ótica independente, Dono; contagens por loja idênticas ao banco; worker enviando via webhook local.
+- **Migration mais recente**: `20261211125903_IsolamentoMeioParWhatsapp` (aditiva + correção auditada de 46 OSs legadas na loja errada).
 - **Testes ponta a ponta (03/11/2026)**: stack Docker local com cópia do banco, 5 perfis de teste (Admin/Vendedor de lojas distintas, Dono) validando isolamento entre lojas, CRUDs, flash de mensagens, emissão/edição/entrega de OS, PDV e importador de lentes.
 - **Frontend Vite v8 / Vue 3**: Bundle de produção compilado com **0 Erros** (`npm run build`).
 - **Banco de Dados PostgreSQL**: Migration `20261028150507_EvolucaoEspecialistaOtica` gerada preservando 100% dos dados pré-existentes.

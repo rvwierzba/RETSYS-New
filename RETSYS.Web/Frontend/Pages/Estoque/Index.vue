@@ -12,7 +12,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         <!-- Formulário de Cadastro / Edição -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
+        <div v-if="$page.props.auth?.permissoes?.catalogo" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold text-slate-900">
               {{ modoEdicao ? 'Editar Armação' : 'Nova Armação' }}
@@ -98,7 +98,7 @@
         </div>
 
         <!-- Tabela do Estoque -->
-        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div :class="$page.props.auth?.permissoes?.catalogo ? 'lg:col-span-2' : 'lg:col-span-3'" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <h3 class="text-base font-bold text-slate-900 mb-4">Armações no Estoque</h3>
 
           <div v-if="!(Armacoes ?? armacoes) || (Armacoes ?? armacoes).length === 0" class="text-center py-12 border-2 border-dashed border-slate-100 rounded-xl">
@@ -113,7 +113,7 @@
                   <th class="pb-3 text-center">Marca</th>
                   <th class="pb-3 text-center">Estoque</th>
                   <th class="pb-3 text-right">Preço Venda</th>
-                  <th class="pb-3 text-center">Ações</th>
+                  <th v-if="$page.props.auth?.permissoes?.catalogo" class="pb-3 text-center">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -133,7 +133,7 @@
                   <td class="py-4 text-right font-bold text-slate-900">
                     R$ {{ Number(item.precoFinal ?? item.PrecoFinal ?? 0).toFixed(2) }}
                   </td>
-                  <td class="py-4 text-center">
+                  <td v-if="$page.props.auth?.permissoes?.catalogo" class="py-4 text-center">
                     <div class="flex items-center justify-center gap-1.5">
                       <button @click="prepararEdicao(item)" class="px-2.5 py-1 text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">
                         Editar

@@ -429,6 +429,10 @@
               <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Valor Lentes (R$)</label>
               <input v-model.number="form.valorLente" type="number" step="0.01" class="w-full rounded-2xl border-slate-200 text-xs font-mono font-bold bg-white text-slate-900" />
             </div>
+            <label class="sm:col-span-2 flex items-center gap-2 text-xs font-mono font-bold uppercase text-slate-600 cursor-pointer select-none">
+              <input type="checkbox" v-model="form.meioPar" class="rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              Meio par (cliente levou apenas 1 lente)
+            </label>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
@@ -710,6 +714,7 @@ const form = ref({
   lentePedida: o.lentePedida || o.LentePedida || false,
   valorArmacao: fin.valorArmacao ?? fin.ValorArmacao ?? 0,
   valorLente: fin.valorLente ?? fin.ValorLente ?? 0,
+  meioPar: fin.meioPar ?? fin.MeioPar ?? false,
 
   // Financeiro
   descontoReais: fin.descontoReais ?? fin.DescontoReais ?? 0,

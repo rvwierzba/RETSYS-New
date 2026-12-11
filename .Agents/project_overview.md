@@ -47,7 +47,11 @@ O sistema adota uma arquitetura em camadas baseada nos princípios de **Clean Ar
    - **Responsabilidade**: Persistência, mapeamento de banco e integrações externas.
    - **Componentes**: `ApplicationDbContext` (EF Core com Npgsql e Migrations), `DatabaseSeeder`, `ServicoOllama` (OCR via modelo vision `moondream`), `ServicoPix` (Gateway OpenPix), `ServicoCriptografia` (BCrypt Enhanced).
 
+   - **Tenancy/** (2026-12): `ContextoTenant` (lojas permitidas da request) e `GuardiaoIsolamento` (trava de gravação); `Data/GatilhosWhatsapp` (enfileira avisos de OS no `SaveChanges`).
+
 3. **RETSYS.Web**:
+   - **Infrastructure/**: `ResolvedorTenantMiddleware` (usuário/perfil/loja do banco a cada request), `Politicas` (Gestao/Sistema), `MensagemFlash`.
+   - **Services/WhatsApp/**: renderização de mensagens, envio por provedor (Evolution/Z-API/Webhook) e `WhatsAppWorker`.
    - **Responsabilidade**: Apresentação, controllers, autenticação por cookies e roteamento com Vue 3.
    - **Controllers**: `TenantController` (classe base com multi-tenancy), `CrmController`, `ReceitasController`, `VendasBalcaoController`, `CarneController`, `LaboratorioController`, `OrdensServicoController`, `CaixaController`, `ComissoesController`, `ArmacoesController`, `LentesController`.
    - **Frontend**: SPA Vue 3 montada via Vite v8 com TailwindCSS e componentes modulares.
@@ -69,3 +73,9 @@ Como a aplicação é servida através do Nginx local como Proxy Reverso com SSL
 - **Porta 443/tcp (HTTPS)**: Tráfego seguro web criptografado via TLS 1.2/1.3.
 
 Nenhuma porta de banco de dados ou da aplicação precisa estar exposta na internet pública, blindando a VPS contra invasões ou tentativas de acesso indevido.
+
+---
+
+## 4. Documentação detalhada
+
+Ver `README.md`, `AGENTS.md` e a pasta `docs/` (arquitetura, multi-tenancy, perfis-e-permissoes, whatsapp, tabela-precos-meio-par, deploy-e-operacao).

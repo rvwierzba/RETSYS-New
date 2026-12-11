@@ -265,7 +265,7 @@
             </div>
 
             <div class="flex items-center justify-between pt-3 border-t border-slate-100">
-              <button 
+              <button v-if="$page.props.auth?.permissoes?.excluirClientes"
                 type="button" 
                 @click="excluirClienteAtual" 
                 class="px-4 py-2 rounded-xl text-rose-600 font-bold hover:bg-rose-50 transition"

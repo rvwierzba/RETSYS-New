@@ -550,3 +550,35 @@ Este documento atua como o registro de **Memória Incremental** do projeto RETSY
 ### 4. Validação
 - `dotnet build` 0 erros/0 avisos; `dotnet test` 27/27; build Docker (Vite + .NET) ok.
 - Testes HTTP ponta a ponta sobre cópia local do banco: isolamento entre as 3 lojas e uma ótica independente, CRUDs, flash, OS, PDV, entrega e importador.
+
+
+## [LOG-014] - 2026-12-11: Isolamento em 3 camadas, Meio Par, WhatsApp Automático, Perfis e Documentação
+- **Autor/Agente**: Claude Code (Opus 5.5)
+- **Contexto & Solicitante**: o usuário pediu (1) checkbox de meio par com % configurável pelo gestor sobre a tabela de lentes; (2) isolamento entre óticas que não dependa só dos filtros nas consultas; (3) WhatsApp automático funcionando com configuração do gestor; (4) separação clara dos perfis; (5) documentação de projeto e de agentes. Sem mexer em Nginx/workflow.
+
+### 1. Isolamento entre óticas (ver `docs/multi-tenancy.md`)
+- `ContextoTenant` (escopo da request) preenchido pelo novo `ResolvedorTenantMiddleware` a partir do BANCO: loja ativa, lojas permitidas (Admin/Vendedor = própria; Dono = rede; Sistema = filtros desligados). Usuário desativado/excluído é deslogado na hora; perfil/loja alterados reemitem o cookie.
+- Filtros globais (`HasQueryFilter`) em todas as entidades da ótica e filhas (via pai). Lente/LentePreco/Otica usam o conjunto "catálogo" (permitidas + matriz).
+- `GuardiaoIsolamento` no `SaveChanges`: posse (inclusive OticaId gravado no banco em updates/deletes), posse dos filhos pelo pai, FKs só para registros visíveis, criação de ótica só em modo sistema. Violação → `ViolacaoIsolamentoException` + log `[ISOLAMENTO]`.
+- Login/cadastro usam `ContextoTenant.Elevar()`; seeder e worker usam `AtivarModoSistema()`; e-mail único usa `IgnoreQueryFilters()`.
+- **Dados legados**: no backup de 28/10 havia 46 OSs na Matriz com cliente e vendedora de filial (bug antigo do seeder). Com o filtro elas sumiriam para a loja dona. A migration `20261211125903_IsolamentoMeioParWhatsapp` move só os casos inequívocos (cliente e vendedora na mesma loja da mesma rede, sem colisão de número) e grava auditoria. Restam 10 comissões antigas de vendedora da Matriz em OS de filial: visíveis só para o Dono.
+
+### 2. Meio par (ver `docs/tabela-precos-meio-par.md`)
+- `ConfiguracaoLoja.PercentualMeioPar` (padrão 50%), `LentePreco.PercentualMeioPar` (opcional por linha), `OsFinanceiro.MeioPar`.
+- Tela de lentes: card de % (gestão), coluna Meio Par, campo por linha; linhas herdadas da matriz ficam somente leitura na filial.
+- Emissão/edição de OS: checkbox "Meio par (apenas 1 lente)" recalcula o valor; edição audita a mudança.
+
+### 3. WhatsApp automático (ver `docs/whatsapp.md`)
+- Antes: só links manuais (wa.me). Agora: fila `mensagens_whatsapp` + `WhatsAppWorker` (BackgroundService, 1 ciclo/min) + provedores Evolution API, Z-API e Webhook; gatilhos OS criada/pronta (no `SaveChanges`, cobre todos os caminhos), aniversário, recall, pós-venda e parcela a vencer (rotina diária por ótica). Janela 08:00–20:59 BRT, 5 tentativas com backoff, deduplicação, teste de envio e fila com reenviar/cancelar na tela de Configurações. Token mascarado no navegador.
+- Achado no teste: `JsonContent` envia chunked (sem Content-Length), recusado por alguns gateways → trocado por `StringContent`.
+
+### 4. Perfis (ver `docs/perfis-e-permissoes.md`)
+- Políticas `Politicas.Gestao` (Admin/Dono/Sistema) e `Politicas.Sistema`. Vendedor deixou de poder criar/editar/excluir armações e marcas, excluir clientes e cadastrar preços de lente. Configurações e Equipe protegidas na classe. `auth.permissoes` enviado ao front; menu esconde Fluxo de Caixa para vendedor.
+- Upload de foto de perfil restrito a imagens ≤ 5 MB (antes aceitava qualquer extensão na wwwroot).
+
+### 5. Documentação
+- README reescrito; `docs/` (arquitetura, multi-tenancy, perfis, whatsapp, tabela de preços, deploy); `AGENTS.md` + `CLAUDE.md` na raiz; `.Agents/` atualizado.
+
+### 6. Validação
+- `dotnet build` 0 erros; `dotnet test` 58/58 (novos: `IsolamentoGlobalTests`, `MeioParEWhatsAppAutomacaoTests`); `npm run build` ok.
+- E2E sobre cópia local do backup (migrations aplicadas na cópia): Admin/Vendedor/Admin filial/ótica independente/Dono/Sistema; contagens de OS e clientes por loja idênticas ao banco; bloqueios por perfil; desativação e rebaixamento valendo na hora; emissão de OS com meio par, edição, entrega, PDV, edição de cliente; worker enviando OS_PRONTA via webhook local.

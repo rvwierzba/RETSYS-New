@@ -511,6 +511,20 @@
               </div>
             </div>
 
+            <!-- Meio par: cliente leva só UMA lente; preço = % do valor de tabela configurado pela gestão -->
+            <label class="flex items-start gap-3 p-3 rounded-2xl border cursor-pointer select-none transition"
+                   :class="form.meioPar ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200 hover:border-slate-300'">
+              <input type="checkbox" v-model="form.meioPar" @change="aplicarPrecoLenteSelecionada" class="mt-0.5 rounded border-slate-300 text-amber-600 focus:ring-amber-500" />
+              <span class="text-xs leading-snug">
+                <span class="font-bold text-slate-800 uppercase font-mono">Meio par (apenas 1 lente)</span>
+                <span v-if="lenteSelecionada" class="block text-slate-500 mt-0.5">
+                  Par: R$ {{ formatarMoeda(precoParSelecionado) }} •
+                  Meio par ({{ percentualMeioParSelecionado }}%): <b class="text-amber-700">R$ {{ formatarMoeda(precoMeioParSelecionado) }}</b>
+                </span>
+                <span v-else class="block text-slate-400 mt-0.5">Selecione uma lente da tabela para calcular automaticamente.</span>
+              </span>
+            </label>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-mono font-bold uppercase text-slate-500 mb-1">Descrição / Especificação Manual</label>
@@ -747,6 +761,7 @@ const form = ref({
   lenteDescricaoManual: '',
   laboratorioParceiro: 'Essilor',
   valorLente: 0,
+  meioPar: false,
 
   // Financeiro
   descontoReais: 0,
@@ -842,11 +857,27 @@ const onArmacaoSelecionada = () => {
   }
 }
 
-const onLenteSelecionada = () => {
+const lenteSelecionada = computed(() => {
   const lista = props.lentes || props.Lentes || []
-  const item = lista.find(l => (l.id || l.Id) === form.value.lentePrecoId)
+  return lista.find(l => (l.id || l.Id) === form.value.lentePrecoId) || null
+})
+const precoParSelecionado = computed(() => Number(lenteSelecionada.value?.precoVenda ?? lenteSelecionada.value?.PrecoVenda ?? 0))
+const percentualMeioParSelecionado = computed(() => Number(lenteSelecionada.value?.percentualMeioPar ?? lenteSelecionada.value?.PercentualMeioPar ?? 50))
+const precoMeioParSelecionado = computed(() => {
+  const calculado = lenteSelecionada.value?.precoMeioPar ?? lenteSelecionada.value?.PrecoMeioPar
+  return Number(calculado ?? Math.round(precoParSelecionado.value * percentualMeioParSelecionado.value) / 100)
+})
+
+// Valor da lente conforme a tabela: par completo ou meio par (o vendedor ainda pode ajustar manualmente)
+const aplicarPrecoLenteSelecionada = () => {
+  if (!lenteSelecionada.value) return
+  form.value.valorLente = form.value.meioPar ? precoMeioParSelecionado.value : precoParSelecionado.value
+}
+
+const onLenteSelecionada = () => {
+  const item = lenteSelecionada.value
   if (item) {
-    form.value.valorLente = item.precoVenda || item.PrecoVenda || 0
+    aplicarPrecoLenteSelecionada()
     form.value.laboratorioParceiro = item.laboratorio || item.Laboratorio || 'Essilor'
   }
 }

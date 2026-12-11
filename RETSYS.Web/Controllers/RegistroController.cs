@@ -5,6 +5,7 @@ using RETSYS.Infrastructure.Data;
 using RETSYS.Domain.Entities;
 using RETSYS.Domain.Interfaces;
 using RETSYS.Domain.Enums;
+using RETSYS.Infrastructure.Tenancy;
 using Microsoft.EntityFrameworkCore;
 
 namespace RETSYS.Web.Controllers
@@ -13,11 +14,13 @@ namespace RETSYS.Web.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly IServicoCriptografia _criptografia;
+        private readonly ContextoTenant _tenant;
 
-        public RegistroController(ApplicationDbContext context, IServicoCriptografia criptografia)
+        public RegistroController(ApplicationDbContext context, IServicoCriptografia criptografia, ContextoTenant tenant)
         {
             _context = context;
             _criptografia = criptografia;
+            _tenant = tenant;
         }
 
         [HttpGet("/cadastro")]
@@ -37,6 +40,10 @@ namespace RETSYS.Web.Controllers
                 MensagemFlash.Definir(HttpContext, "erro", "Preencha todos os campos obrigatórios.");
                 return RedirectToAction(nameof(CriarConta));
             }
+
+            // Cadastro público (sem usuário): cria uma ótica nova e seu gestor. A verificação de e-mail
+            // precisa enxergar TODAS as óticas (e-mail é único no sistema), por isso o escopo elevado.
+            using var elevado = _tenant.Elevar();
 
             var emailExiste = await _context.Usuarios.AnyAsync(u => u.Email.ToLower() == requisicao.Email.Trim().ToLower());
             if (emailExiste)

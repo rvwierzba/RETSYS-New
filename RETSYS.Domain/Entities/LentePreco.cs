@@ -37,6 +37,24 @@ namespace RETSYS.Domain.Entities
         [Column("preco_venda", TypeName = "decimal(10,2)")]
         public decimal PrecoVenda { get; set; }
 
+        /// <summary>
+        /// Percentual do PrecoVenda cobrado no MEIO PAR (uma lente). Nulo = usa o padrão da ótica
+        /// (ConfiguracaoLoja.PercentualMeioPar).
+        /// </summary>
+        [Column("percentual_meio_par", TypeName = "decimal(5,2)")]
+        public decimal? PercentualMeioPar { get; set; }
+
+        /// <summary>Percentual efetivo do meio par: o da linha ou, se vazio, o padrão da ótica.</summary>
+        public decimal PercentualMeioParEfetivo(decimal percentualPadraoOtica) =>
+            PercentualMeioPar is > 0 ? PercentualMeioPar.Value : (percentualPadraoOtica > 0 ? percentualPadraoOtica : 50m);
+
+        /// <summary>Preço de venda de UMA lente (meio par), arredondado em centavos.</summary>
+        public decimal CalcularPrecoMeioPar(decimal percentualPadraoOtica) =>
+            CalcularMeioPar(PrecoVenda, PercentualMeioParEfetivo(percentualPadraoOtica));
+
+        public static decimal CalcularMeioPar(decimal precoPar, decimal percentual) =>
+            Math.Round(precoPar * Math.Clamp(percentual, 0m, 100m) / 100m, 2, MidpointRounding.AwayFromZero);
+
         [Required]
         [Column("ativo")]
         public bool Ativo { get; set; } = true;

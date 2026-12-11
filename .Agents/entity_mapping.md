@@ -5,7 +5,7 @@
 - **ORM**: Entity Framework Core 10 operando em banco de dados PostgreSQL via driver `Npgsql`.
 - **Nomenclatura de Tabelas**: Nomes em minúsculo, no plural, utilizando o padrão `snake_case` (ex: `ordens_servico`, `lentes_tabela_precos`, `receitas_cliente`, `vendas_balcao`).
 - **Chaves Primárias (PK)**: Mapeadas prioritariamente como `Guid` (`uuid` no PostgreSQL) gerados via `Guid.NewGuid()`, com exceção de tabelas de configuração global com registro único (`ConfiguracaoComissao`, PK `int`).
-- **Multi-Tenancy (Isolamento por Ótica)**: Todas as entidades principais contêm a FK `OticaId` referenciando a tabela `oticas`, acompanhada de índices únicos compostos por tenant quando aplicável.
+- **Multi-Tenancy (Isolamento por Ótica)**: Todas as entidades principais contêm a FK `OticaId` referenciando a tabela `oticas`, acompanhada de índices únicos compostos por tenant quando aplicável. Toda entidade com `OticaId` (ou filha de uma que tenha) possui **filtro global** no EF e é validada pelo **`GuardiaoIsolamento`** no `SaveChanges` — ver `docs/multi-tenancy.md`. Entidade nova ⇒ registrar nos dois lugares + teste.
 - **Tipos e Precisão Numérica**:
   - Valores Monetários: `decimal(10,2)` ou `decimal(18,2)`.
   - Percentuais de Desconto e Comissão: `decimal(5,2)`.
@@ -130,8 +130,10 @@
 - `IndiceRefracao`: `decimal(4,2)` (Coluna `indice_refracao` - ex: `1.56`, `1.67`, `1.74`)
 - `Tratamento`: `string?` (max 100, Coluna `tratamento` - Texto livre)
 - `PrecoCusto`: `decimal(10,2)` (Coluna `preco_custo`)
-- `PrecoVenda`: `decimal(10,2)` (Coluna `preco_venda`)
+- `PrecoVenda`: `decimal(10,2)` (Coluna `preco_venda`) — preço do **par**
+- `PercentualMeioPar`: `decimal(5,2)?` (Coluna `percentual_meio_par`) — % do meio par só desta linha; nulo = padrão da ótica *(2026-12)*
 - `Ativo`: `bool` (Coluna `ativo`, Default `true`)
+- Métodos: `CalcularPrecoMeioPar(percentualPadrao)`, `PercentualMeioParEfetivo(percentualPadrao)`
 
 ### 2.8 `OrdemServico` (Tabela: `ordens_servico`)
 - `Id`: `Guid` (PK)
@@ -192,6 +194,7 @@
 - `OsId`: `Guid` (PK e FK `ordens_servico`, Delete Cascade - **Relacionamento 1:1**)
 - `ArmacaoId`: `Guid?` (FK `armacoes`, Restrict)
 - `LentePrecoId`: `Guid?` (FK `lentes_tabela_precos`, Restrict)
+- `MeioPar`: `bool` (Default `false`) — cliente levou só uma lente *(2026-12)*
 - `ValorTotalBruto`: `decimal(10,2)`
 - `DescontoReais`: `decimal(10,2)`
 - `DescontoPercentual`: `decimal(5,2)`
@@ -297,6 +300,22 @@
 - `Cnpj`: `string?` (max 20)
 - `PixApiKey`: `string?` (max 500)
 - `WhatsappNumero`: `string?` (max 30)
+- `WhatsappMsgCadastroTemplate`, `WhatsappMsgProntoTemplate`, `WhatsappMsgAniversarioTemplate`, `WhatsappMsgRecallTemplate`, `WhatsappMsgPosVendaTemplate`, `WhatsappMsgParcelaTemplate`: `text?` (vazio = texto padrão)
+- `PercentualMeioPar`: `decimal(5,2)` (Default 50) — % do valor do par cobrado no meio par *(2026-12)*
+- `WhatsappProvedor`: `string(20)` (`MANUAL` | `EVOLUTION` | `ZAPI` | `WEBHOOK`, Default `MANUAL`) *(2026-12)*
+- `WhatsappApiUrl` (300), `WhatsappApiToken` (500), `WhatsappInstancia` (150), `WhatsappClientToken` (500): credenciais do provedor (token nunca volta inteiro ao navegador)
+- `WhatsappAutoOsCriada`, `WhatsappAutoOsPronta`, `WhatsappAutoAniversario`, `WhatsappAutoRecall`, `WhatsappAutoPosVenda`, `WhatsappAutoParcelaVencendo`: `bool` (gatilhos)
+- `WhatsappHoraRotinaDiaria`: `int` (Default 9, fuso America/Sao_Paulo) · `WhatsappDiasAntesVencimento`: `int` (Default 2) · `WhatsappUltimaRotinaDiaria`: `DateTime?`
+
+### 2.15.1 `MensagemWhatsapp` (Tabela: `mensagens_whatsapp`) - NOVO 2026-12
+Fila de mensagens automáticas (ver `docs/whatsapp.md`).
+- `Id`: `Guid` (PK) · `OticaId`: `Guid` (FK `oticas`, Restrict)
+- `Tipo`: `string(30)` — `OS_CRIADA`, `OS_PRONTA`, `ANIVERSARIO`, `RECALL`, `POS_VENDA`, `PARCELA_VENCENDO`, `TESTE`
+- `ClienteId?` (FK Cascade), `OrdemServicoId?` (FK Cascade), `ParcelaId?`
+- `Telefone` (30), `Texto` (text), `Status` (`PENDENTE`, `ENVIADA`, `FALHA`, `CANCELADA`), `Tentativas`, `UltimoErro` (1000)
+- `ChaveDeduplicacao` (150) — evita aviso repetido (ex.: `ANIVERSARIO:{cliente}:{ano}`)
+- `CriadoEm`, `ProximaTentativaEm`, `EnviadoEm?`
+- Índices: (`Status`, `ProximaTentativaEm`), (`OticaId`, `ChaveDeduplicacao`), (`OticaId`, `CriadoEm`)
 
 ### 2.16 `OsAuditoriaLog` (Tabela: `os_auditoria_logs`)
 - `Id`: `Guid` (PK)

@@ -82,6 +82,16 @@ namespace RETSYS.Web.Controllers
             // TRATAMENTO DA FOTO: Se o usuário enviou um novo arquivo de imagem
             if (payload.FotoNova != null && payload.FotoNova.Length > 0)
             {
+                // Somente imagens até 5 MB: o arquivo vai para a wwwroot (servida publicamente)
+                var extensaoEnviada = Path.GetExtension(payload.FotoNova.FileName).ToLowerInvariant();
+                var permitidas = new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+                if (!permitidas.Contains(extensaoEnviada) || payload.FotoNova.Length > 5 * 1024 * 1024
+                    || !(payload.FotoNova.ContentType ?? "").StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                {
+                    MensagemFlash.Definir(HttpContext, "erro", "Envie uma imagem JPG, PNG, WEBP ou GIF de até 5 MB.");
+                    return RedirectToAction(nameof(Index));
+                }
+
                 // Garante a existência do diretório de uploads dentro da wwwroot
                 var pastaUploads = Path.Combine(_environment.WebRootPath, "uploads", "avatares");
                 if (!Directory.Exists(pastaUploads))

@@ -13,7 +13,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         
         <!-- Formulário de Cadastro / Edição -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
+        <div v-if="$page.props.auth?.permissoes?.catalogo" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-base font-bold text-slate-900">
               {{ modoEdicao ? 'Editar Marca' : 'Nova Marca' }}
@@ -71,7 +71,7 @@
         </div>
 
         <!-- Tabela de Marcas Cadastradas -->
-        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+        <div :class="$page.props.auth?.permissoes?.catalogo ? 'lg:col-span-2' : 'lg:col-span-3'" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
           <h3 class="text-base font-bold text-slate-900 mb-4">Marcas Cadastradas</h3>
 
           <div v-if="!(Marcas ?? marcas) || (Marcas ?? marcas).length === 0" class="text-center py-12 border-2 border-dashed border-slate-100 rounded-xl">
@@ -86,7 +86,7 @@
                   <th class="pb-3">Descrição</th>
                   <th class="pb-3 text-center">Armações</th>
                   <th class="pb-3 text-center">Status</th>
-                  <th class="pb-3 text-center">Ações</th>
+                  <th v-if="$page.props.auth?.permissoes?.catalogo" class="pb-3 text-center">Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,7 +103,7 @@
                       {{ (marca.ativo ?? marca.Ativo) ? 'Ativo' : 'Inativo' }}
                     </span>
                   </td>
-                  <td class="py-4 text-center">
+                  <td v-if="$page.props.auth?.permissoes?.catalogo" class="py-4 text-center">
                     <div class="flex items-center justify-center gap-1.5">
                       <button 
                         @click="prepararEdicao(marca)"

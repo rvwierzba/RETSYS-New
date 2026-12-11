@@ -44,6 +44,7 @@ public class MarcasController : TenantController
 
     // POST: /marcas (Atende formulário do Inertia e chamadas Axios de cadastro rápido)
     [HttpPost("/marcas")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Store([FromBody] DtoNovaMarca model)
     {
         var oticaId = ObterOticaId();
@@ -91,6 +92,7 @@ public class MarcasController : TenantController
 
     // POST: /marcas/editar/{id:guid}
     [HttpPost("/marcas/editar/{id:guid}")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Editar(Guid id, [FromBody] DtoEditarMarca model)
     {
         var oticaId = ObterOticaId();
@@ -123,6 +125,7 @@ public class MarcasController : TenantController
 
     // POST: /marcas/alternar-status/{id:guid}
     [HttpPost("/marcas/alternar-status/{id:guid}")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> AlternarStatus(Guid id)
     {
         var oticaId = ObterOticaId();
@@ -139,6 +142,7 @@ public class MarcasController : TenantController
 
     // POST: /marcas/excluir/{id:guid}
     [HttpPost("/marcas/excluir/{id:guid}")]
+    [Authorize(Policy = Politicas.Gestao)]
     public async Task<IActionResult> Excluir(Guid id)
     {
         var oticaId = ObterOticaId();

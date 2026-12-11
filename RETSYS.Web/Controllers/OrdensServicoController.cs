@@ -5,6 +5,7 @@ using InertiaCore;
 using RETSYS.Infrastructure.Data;
 using RETSYS.Domain.Entities;
 using RETSYS.Domain.Enums;
+using RETSYS.Web.Services.WhatsApp;
 using System;
 using System.IO;
 using System.Net.Http;
@@ -232,6 +233,7 @@ namespace RETSYS.Web.Controllers
                         {
                             os.Financeiro.ValorArmacao,
                             os.Financeiro.ValorLente,
+                            os.Financeiro.MeioPar,
                             os.Financeiro.ValorTotalBruto,
                             os.Financeiro.DescontoReais,
                             os.Financeiro.DescontoPercentual,
@@ -572,19 +574,7 @@ namespace RETSYS.Web.Controllers
                 })
                 .ToListAsync();
 
-            var lentes = await _context.LentesTabelaPrecos
-                .Include(lp => lp.Lente)
-                .Where(lp => lp.Ativo && lp.Lente != null && lp.Lente.Ativo && (lp.Lente.OticaId == oticaId || lp.Lente.OticaId == matrizId))
-                .Select(lp => new
-                {
-                    lp.Id,
-                    Laboratorio = lp.Lente.Laboratorio,
-                    Tipo = lp.Lente.Tipo,
-                    lp.IndiceRefracao,
-                    lp.Tratamento,
-                    lp.PrecoVenda
-                })
-                .ToListAsync();
+            var lentes = await ListarLentesParaOsAsync(oticaId, matrizId);
 
             string proximoNumeroOS = await GerarProximoNumeroOsAsync(oticaId);
             var usuarioNomeClaim = User.FindFirst(ClaimTypes.Name)?.Value ?? "Colaborador(a)";
@@ -689,6 +679,7 @@ namespace RETSYS.Web.Controllers
                 if (f.ContainsKey("semLente") && bool.TryParse(f["semLente"].ToString(), out var sLente)) model.SemLente = sLente;
                 if (f.ContainsKey("lenteDescricaoManual")) model.LenteDescricaoManual = f["lenteDescricaoManual"].ToString();
                 if (f.ContainsKey("valorLente") && decimal.TryParse(f["valorLente"].ToString(), out var vLente)) model.ValorLente = vLente;
+                if (f.ContainsKey("meioPar") && bool.TryParse(f["meioPar"].ToString(), out var meioPar)) model.MeioPar = meioPar;
                 if (f.ContainsKey("laboratorioParceiro")) model.LaboratorioParceiro = f["laboratorioParceiro"].ToString();
                 if (f.ContainsKey("numeroPedidoLaboratorio")) model.NumeroPedidoLaboratorio = f["numeroPedidoLaboratorio"].ToString();
 
@@ -1082,6 +1073,7 @@ namespace RETSYS.Web.Controllers
                     LentePrecoId = lentePrecoId,
                     ValorArmacao = valorArmacao,
                     ValorLente = valorLente,
+                    MeioPar = dados.MeioPar && !dados.SemLente,
                     ValorTotalBruto = totalBruto,
                     DescontoPercentual = descontoPercentual,
                     DescontoReais = descontoReais,
@@ -1419,61 +1411,16 @@ namespace RETSYS.Web.Controllers
             var config = await _context.ConfiguracoesLoja.FirstOrDefaultAsync(c => c.OticaId == oticaId);
 
             string nomeCliente = ordem.Cliente?.Nome ?? "Cliente";
-            string primeiroNome = nomeCliente.Split(' ')[0];
             string numeroOs = ordem.NumeroOS;
-            string nomeOtica = !string.IsNullOrWhiteSpace(config?.NomeLoja) ? config.NomeLoja : (ordem.Otica?.Nome ?? "Ótica RETSYS");
+            string tipoMsg = string.Equals(tipo, "pronto", StringComparison.OrdinalIgnoreCase)
+                ? TiposMensagemWhatsapp.OsPronta
+                : TiposMensagemWhatsapp.OsCriada;
+            string mensagem = ServicoMensagensWhatsApp.Aplicar(
+                ServicoMensagensWhatsApp.TemplateDoTipo(config, tipoMsg),
+                ServicoMensagensWhatsApp.VariaveisDaOs(ordem, config));
 
-            string armacaoTexto = !string.IsNullOrWhiteSpace(ordem.Financeiro?.Armacao?.ModeloReferencia)
-                ? ordem.Financeiro.Armacao.ModeloReferencia
-                : (!string.IsNullOrWhiteSpace(ordem.ArmacaoModeloManual) ? ordem.ArmacaoModeloManual : "Armação Própria / Balcão");
-
-            string lenteTexto = !string.IsNullOrWhiteSpace(ordem.Financeiro?.LentePreco?.Lente?.Tipo)
-                ? ordem.Financeiro.LentePreco.Lente.Tipo
-                : (!string.IsNullOrWhiteSpace(ordem.LenteDescricaoManual) ? ordem.LenteDescricaoManual : "Lentes Graduadas");
-
-            string resumoPedido = $"👓 *Armação:* {armacaoTexto}\n🔬 *Lentes:* {lenteTexto}";
-
-            string previsaoEntrega = ordem.DataPrevistaEntrega != default
-                ? ordem.DataPrevistaEntrega.ToString("dd/MM/yyyy")
-                : "A combinar";
-
-            decimal valorRestante = ordem.Financeiro?.ValorRestante ?? 0m;
-            string statusPagamento = valorRestante <= 0
-                ? "Totalmente Quitado ✅"
-                : $"Pendente (Saldo de R$ {valorRestante:N2}) ⏳";
-
-            string saldoDevedorTexto = valorRestante > 0
-                ? $"*Valor a acertar na retirada:* R$ {valorRestante:N2}"
-                : "Nenhum valor pendente. Seu pedido já está 100% quitado!";
-
-            string template;
-            if (string.Equals(tipo, "pronto", StringComparison.OrdinalIgnoreCase))
-            {
-                template = !string.IsNullOrWhiteSpace(config?.WhatsappMsgProntoTemplate)
-                    ? config.WhatsappMsgProntoTemplate
-                    : ConfiguracoesController.TEMPLATE_PRONTO_PADRAO;
-            }
-            else
-            {
-                template = !string.IsNullOrWhiteSpace(config?.WhatsappMsgCadastroTemplate)
-                    ? config.WhatsappMsgCadastroTemplate
-                    : ConfiguracoesController.TEMPLATE_CADASTRO_PADRAO;
-            }
-
-            string mensagem = template
-                .Replace("{cliente}", primeiroNome)
-                .Replace("{cliente_completo}", nomeCliente)
-                .Replace("{numero_os}", numeroOs)
-                .Replace("{otica}", nomeOtica)
-                .Replace("{resumo_pedido}", resumoPedido)
-                .Replace("{previsao_entrega}", previsaoEntrega)
-                .Replace("{status_pagamento}", statusPagamento)
-                .Replace("{saldo_devedor}", saldoDevedorTexto);
-
-            string telefoneLimpo = FormatarTelefoneWhatsApp(ordem.Cliente?.Telefone);
-            string urlWhatsApp = !string.IsNullOrEmpty(telefoneLimpo)
-                ? $"https://api.whatsapp.com/send?phone={telefoneLimpo}&text={Uri.EscapeDataString(mensagem)}"
-                : "";
+            string telefoneLimpo = TelefoneWhatsApp.Normalizar(ordem.Cliente?.Telefone);
+            string urlWhatsApp = TelefoneWhatsApp.LinkManual(telefoneLimpo, mensagem);
 
             return Ok(new
             {
@@ -1678,6 +1625,35 @@ namespace RETSYS.Web.Controllers
             await _context.SaveChangesAsync();
 
             return RedirectToAction(nameof(Index));
+        }
+
+        /// <summary>
+        /// Tabela de lentes disponível na emissão/edição de OS (loja + matriz), já com o preço do MEIO PAR
+        /// calculado pelo % da linha ou, se vazio, pelo % padrão da loja (ConfiguracaoLoja.PercentualMeioPar).
+        /// </summary>
+        private async Task<List<object>> ListarLentesParaOsAsync(Guid oticaId, Guid matrizId)
+        {
+            var percentualPadrao = await _context.ConfiguracoesLoja
+                .Where(c => c.OticaId == oticaId)
+                .Select(c => (decimal?)c.PercentualMeioPar)
+                .FirstOrDefaultAsync() ?? 50m;
+
+            var precos = await _context.LentesTabelaPrecos
+                .Include(lp => lp.Lente)
+                .Where(lp => lp.Ativo && lp.Lente != null && lp.Lente.Ativo && (lp.Lente.OticaId == oticaId || lp.Lente.OticaId == matrizId))
+                .ToListAsync();
+
+            return precos.Select(lp => (object)new
+            {
+                lp.Id,
+                Laboratorio = lp.Lente.Laboratorio,
+                Tipo = lp.Lente.Tipo,
+                lp.IndiceRefracao,
+                lp.Tratamento,
+                lp.PrecoVenda,
+                PercentualMeioPar = lp.PercentualMeioParEfetivo(percentualPadrao),
+                PrecoMeioPar = lp.CalcularPrecoMeioPar(percentualPadrao)
+            }).ToList();
         }
 
         private async Task<string> GerarProximoNumeroOsAsync(Guid oticaId)
@@ -1981,19 +1957,7 @@ namespace RETSYS.Web.Controllers
                 })
                 .ToListAsync();
 
-            var lentes = await _context.LentesTabelaPrecos
-                .Include(lp => lp.Lente)
-                .Where(lp => lp.Ativo && lp.Lente != null && lp.Lente.Ativo && (lp.Lente.OticaId == oticaId || lp.Lente.OticaId == matrizId))
-                .Select(lp => new
-                {
-                    lp.Id,
-                    Laboratorio = lp.Lente.Laboratorio,
-                    Tipo = lp.Lente.Tipo,
-                    lp.IndiceRefracao,
-                    lp.Tratamento,
-                    lp.PrecoVenda
-                })
-                .ToListAsync();
+            var lentes = await ListarLentesParaOsAsync(oticaId, matrizId);
 
             // Troca de loja da OS: apenas Dono/Sistema (rede); demais perfis veem somente a loja da OS
             var oticasEdicao = (EhDono() || EhSistema()) ? idsRede : new List<Guid> { os.OticaId };
@@ -2097,6 +2061,7 @@ namespace RETSYS.Web.Controllers
                     os.Financeiro.ValorTotalLiquido,
                     os.Financeiro.ValorArmacao,
                     os.Financeiro.ValorLente,
+                    os.Financeiro.MeioPar,
                     os.Financeiro.ValorEntrada,
                     os.Financeiro.ValorRestante,
                     os.Financeiro.FormaPagamento,
@@ -2464,6 +2429,11 @@ namespace RETSYS.Web.Controllers
 
                 os.Financeiro.ValorArmacao = armacaoVal;
                 os.Financeiro.ValorLente = lenteVal;
+                if (model.MeioPar.HasValue && model.MeioPar.Value != os.Financeiro.MeioPar)
+                {
+                    RegistrarLog("Meio Par", os.Financeiro.MeioPar ? "Sim" : "Não", model.MeioPar.Value ? "Sim" : "Não");
+                    os.Financeiro.MeioPar = model.MeioPar.Value;
+                }
                 os.Financeiro.ValorTotalBruto = brutoVal;
                 os.Financeiro.DescontoReais = descontoVal;
                 os.Financeiro.DescontoPercentual = descontoPerc;
@@ -2601,6 +2571,7 @@ namespace RETSYS.Web.Controllers
 
         public decimal? ValorArmacao { get; set; }
         public decimal? ValorLente { get; set; }
+        public bool? MeioPar { get; set; }
         public decimal? DescontoReais { get; set; }
         public decimal? ValorTotalLiquido { get; set; }
         public decimal? ValorEntrada { get; set; }
@@ -2659,6 +2630,8 @@ namespace RETSYS.Web.Controllers
         public bool SemLente { get; set; }
         public string? LenteDescricaoManual { get; set; }
         public decimal? ValorLente { get; set; }
+        /// <summary>Cliente leva só UMA lente (meio par).</summary>
+        public bool MeioPar { get; set; }
         public string? LaboratorioParceiro { get; set; }
         public string? NumeroPedidoLaboratorio { get; set; }
 
