@@ -208,12 +208,29 @@
               <span v-else>Finalizar venda e emitir cupom</span>
             </button>
 
+            <!-- Cobrança eletrônica: ao aprovar, a venda é finalizada sozinha -->
+            <button
+              type="button"
+              @click="abrirCobrancaVenda"
+              :disabled="venda.itens.length === 0 || totalFinal <= 0 || processando"
+              class="w-full bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors"
+            >
+              Cobrar no Pix ou na maquininha
+            </button>
+
           </div>
         </div>
 
       </div>
 
     </div>
+
+    <ModalCobranca
+      :aberto="cobrancaAberta"
+      v-bind="cobrancaAlvo"
+      @fechar="aoFecharCobranca"
+      @aprovada="aoAprovarCobranca"
+    />
   </AuthenticatedLayout>
 </template>
 
@@ -221,6 +238,7 @@
 import { ref, computed } from 'vue'
 import { router, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'
+import ModalCobranca from '../../Shared/ModalCobranca.vue'
 
 const props = defineProps({
   Clientes: Array, clientes: Array,
@@ -293,13 +311,16 @@ const abrirItemPersonalizado = () => {
   })
 }
 
-const finalizarVenda = () => {
+const finalizarVenda = () => enviarVenda({})
+
+// extras: campos adicionais do payload (ex.: cobrancaId quando a venda foi paga por cobrança eletrônica)
+const enviarVenda = (extras) => {
   if (venda.value.itens.length === 0) return
   processando.value = true
 
   // O backend espera "descontoReais" (VendaBalcaoInputDto)
   const { desconto, ...dadosVenda } = venda.value
-  router.post('/vendas/finalizar', { ...dadosVenda, descontoReais: Number(desconto) || 0 }, {
+  router.post('/vendas/finalizar', { ...dadosVenda, descontoReais: Number(desconto) || 0, ...extras }, {
     preserveScroll: true,
     onSuccess: () => {
       venda.value.itens = []
@@ -309,6 +330,32 @@ const finalizarVenda = () => {
       processando.value = false
     }
   })
+}
+
+// Cobrança eletrônica avulsa (Pix / link / maquininha) via ModalCobranca
+const cobrancaAberta = ref(false)
+const cobrancaAlvo = ref({ alvo: 'AVULSA', ordemServicoId: null, parcelaId: null, valor: 0, descricao: '' })
+
+const abrirCobrancaVenda = () => {
+  if (venda.value.itens.length === 0 || totalFinal.value <= 0) return
+  cobrancaAlvo.value = {
+    alvo: 'AVULSA',
+    ordemServicoId: null,
+    parcelaId: null,
+    valor: Math.round(totalFinal.value * 100) / 100,
+    descricao: 'Venda no balcão'
+  }
+  cobrancaAberta.value = true
+}
+
+// Pagamento aprovado: finaliza a venda pelo mesmo fluxo, vinculando a cobrança
+const aoAprovarCobranca = (cobranca) => {
+  if (!cobranca?.id || processando.value) return
+  enviarVenda({ cobrancaId: String(cobranca.id) })
+}
+
+const aoFecharCobranca = () => {
+  cobrancaAberta.value = false
 }
 
 const formatMoney = (val) => {

@@ -19,6 +19,11 @@ jobs:
           SPOTIFY_CLIENT_ID=${{ secrets.SPOTIFY_CLIENT_ID }}
           SPOTIFY_CLIENT_SECRET=${{ secrets.SPOTIFY_CLIENT_SECRET }}
           SPOTIFY_REDIRECT_URI=https://wo-retsys.tech/api/spotify/callback
+          RETSYS_URL_PUBLICA=https://wo-retsys.tech
+          MERCADOPAGO_CLIENT_ID=${{ secrets.MERCADOPAGO_CLIENT_ID }}
+          MERCADOPAGO_CLIENT_SECRET=${{ secrets.MERCADOPAGO_CLIENT_SECRET }}
+          MERCADOPAGO_REDIRECT_URI=https://wo-retsys.tech/configuracoes/mercadopago/retorno
+          MERCADOPAGO_WEBHOOK_SECRET=${{ secrets.MERCADOPAGO_WEBHOOK_SECRET }}
           EOF
 
           # Subir os containers no Docker

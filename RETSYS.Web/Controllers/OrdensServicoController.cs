@@ -2396,7 +2396,11 @@ namespace RETSYS.Web.Controllers
                 decimal entradaVal = model.ValorEntrada ?? os.Financeiro.ValorEntrada ?? 0m;
                 if (entradaVal > valLiquidoFinal) entradaVal = valLiquidoFinal;
 
-                decimal restanteVal = Math.Max(0m, valLiquidoFinal - entradaVal);
+                // O que já foi recebido do saldo depois da emissão (parcelas, quitação na entrega, Pix/cartão
+                // pelo sistema) é preservado: saldo anterior = líquido − entrada − recebido.
+                decimal recebidoAposEmissao = Math.Max(0m, os.Financeiro.ValorTotalLiquido
+                    - (os.Financeiro.ValorEntrada ?? 0m) - os.Financeiro.ValorRestante);
+                decimal restanteVal = Math.Max(0m, valLiquidoFinal - entradaVal - recebidoAposEmissao);
                 decimal descontoPerc = brutoVal > 0 ? Math.Round((descontoVal / brutoVal) * 100m, 2) : 0m;
 
                 // Mesma trava da emissão: vendedor(a) não pode ultrapassar o seu limite de desconto

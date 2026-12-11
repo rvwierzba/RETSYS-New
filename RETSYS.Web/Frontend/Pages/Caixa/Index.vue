@@ -88,6 +88,7 @@
                 <th class="py-2 px-3 font-medium text-right">Saldo restante</th>
                 <th class="py-2 px-3 font-medium text-center">Situação</th>
                 <th class="py-2 px-3 font-medium text-left">Forma de pagamento</th>
+                <th class="py-2 px-3 font-medium text-right">Receber</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
@@ -147,6 +148,40 @@
                 <td class="py-2 px-3 text-left text-slate-700">
                   {{ v.formaPagamentoFormatada || v.FormaPagamentoFormatada }}
                 </td>
+
+                <!-- Receber: cobrança eletrônica (Pix / link / maquininha) ou baixa manual -->
+                <td class="py-2 px-3 text-right align-top">
+                  <div v-if="parcelasAbertas(v).length > 0" class="space-y-1.5">
+                    <div v-for="p in parcelasAbertas(v)" :key="p.id || p.Id" class="flex items-center justify-end gap-2 whitespace-nowrap">
+                      <span class="text-xs text-slate-600 tabular-nums">
+                        Parcela {{ p.numeroParcela ?? p.NumeroParcela }} · R$ {{ formatarMoeda(p.valor ?? p.Valor) }}
+                      </span>
+                      <button
+                        type="button"
+                        class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded"
+                        @click="abrirCobrancaParcela(v, p)"
+                      >
+                        Cobrar parcela
+                      </button>
+                      <button
+                        type="button"
+                        class="text-sm text-marca-700 hover:underline"
+                        @click="confirmarBaixaManual(p.id || p.Id)"
+                      >
+                        Baixa manual
+                      </button>
+                    </div>
+                  </div>
+                  <button
+                    v-else-if="(v.valorRestante ?? v.ValorRestante) > 0"
+                    type="button"
+                    class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded whitespace-nowrap"
+                    @click="abrirCobrancaSaldo(v)"
+                  >
+                    Cobrar saldo
+                  </button>
+                  <span v-else class="text-xs text-slate-400">—</span>
+                </td>
               </tr>
             </tbody>
           </table>
@@ -154,14 +189,22 @@
       </div>
 
     </div>
+
+    <ModalCobranca
+      :aberto="cobrancaAberta"
+      v-bind="cobrancaAlvo"
+      @fechar="aoFecharCobranca"
+      @aprovada="aoAprovarCobranca"
+    />
   </AuthenticatedLayout>
 </template>
 
 
 <script setup>
-import { ref, reactive, computed, onUnmounted } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'
+import ModalCobranca from '../../Shared/ModalCobranca.vue'
 
 const props = defineProps({
   vendas: Array, Vendas: Array,
@@ -169,9 +212,6 @@ const props = defineProps({
   situacaoFiltro: String, SituacaoFiltro: String,
   formaPagamentoFiltro: String, FormaPagamentoFiltro: String
 })
-
-const parcelaSelecionada = ref(null)
-const intervaloChecagem = ref(null)
 
 const filtros = reactive({
   situacao: props.SituacaoFiltro ?? props.situacaoFiltro ?? 'todas',
@@ -188,51 +228,55 @@ const filtrarCaixa = () => {
   }, { preserveState: true })
 }
 
-const solicitarPixProducao = (parcela) => {
-  parcelaSelecionada.value = { ...parcela }
-  const idReal = parcela.id ?? parcela.Id
-  
-  router.get('/caixa', { gerarPixParaId: idReal }, { 
-    preserveState: true, 
-    replace: true,
-    onSuccess: () => {
-      iniciarMonitoramentoPix(idReal)
-    }
-  })
+// Cobrança eletrônica (Mercado Pago ou Pix pela chave da loja) via ModalCobranca
+const cobrancaAberta = ref(false)
+const cobrancaAlvo = ref({ alvo: 'PARCELA', ordemServicoId: null, parcelaId: null, valor: 0, descricao: '' })
+let cobrancaFoiAprovada = false
+
+const parcelasAbertas = (venda) =>
+  (venda.parcelas ?? venda.Parcelas ?? []).filter(p => !(p.paga ?? p.Paga))
+
+const abrirCobrancaParcela = (venda, parcela) => {
+  const osId = venda.id ?? venda.Id
+  cobrancaAlvo.value = {
+    alvo: 'PARCELA',
+    ordemServicoId: osId ? String(osId) : null,
+    parcelaId: String(parcela.id ?? parcela.Id),
+    valor: Number(parcela.valor ?? parcela.Valor ?? 0),
+    descricao: `Parcela ${parcela.numeroParcela ?? parcela.NumeroParcela} da OS ${venda.numeroOS ?? venda.NumeroOS}`
+  }
+  cobrancaFoiAprovada = false
+  cobrancaAberta.value = true
 }
 
-const iniciarMonitoramentoPix = (id) => {
-  pararMonitoramentoPix()
+const abrirCobrancaSaldo = (venda) => {
+  const osId = venda.id ?? venda.Id
+  cobrancaAlvo.value = {
+    alvo: 'SALDO_OS',
+    ordemServicoId: osId ? String(osId) : null,
+    parcelaId: null,
+    valor: Number(venda.valorRestante ?? venda.ValorRestante ?? 0),
+    descricao: `Saldo da OS ${venda.numeroOS ?? venda.NumeroOS}`
+  }
+  cobrancaFoiAprovada = false
+  cobrancaAberta.value = true
+}
 
-  intervaloChecagem.value = setInterval(async () => {
-    try {
-      const resposta = await fetch(`/caixa/status/${id}`)
-      if (resposta.ok) {
-        const dados = await resposta.json()
-              
-        if (dados.pago || dados.Pago) {
-          pararMonitoramentoPix()
-          alert('Pagamento PIX confirmado.')
-          
-          parcelaSelecionada.value = null
-          router.get('/caixa', {}, { preserveState: false })
-        }
-      }
-    } catch (erro) {
-      console.error("Erro na checagem automática do PIX:", erro)
-    }
-  }, 3000)
+const aoAprovarCobranca = () => {
+  cobrancaFoiAprovada = true
+}
+
+const aoFecharCobranca = (cobranca) => {
+  cobrancaAberta.value = false
+  if (cobrancaFoiAprovada || cobranca?.status === 'APROVADA') {
+    cobrancaFoiAprovada = false
+    router.reload({ preserveScroll: true })
+  }
 }
 
 const confirmarBaixaManual = (idParcela) => {
   if (confirm('Confirmar recebimento manual via Dinheiro ou Cartão Físico?')) {
-    pararMonitoramentoPix()
-    
-    router.post(`/caixa/baixar/${idParcela}`, {}, {
-      onSuccess: () => {
-        parcelaSelecionada.value = null
-      }
-    })
+    router.post(`/caixa/baixar/${idParcela}`, {}, { preserveScroll: true })
   }
 }
 
@@ -246,21 +290,6 @@ const formatarData = (dataRaw) => {
   return new Date(dataRaw).toLocaleDateString('pt-BR')
 }
 
-const copiarCopiaECola = (texto) => {
-  if (!texto) return
-  navigator.clipboard.writeText(texto)
-  alert('Código PIX copia e cola copiado.')
-}
-
-const cancelarOperacaoPix = () => {
-  pararMonitoramentoPix()
-  if (router.page?.props) {
-    router.page.props.DadosPixAtivo = null
-  }
-  parcelaSelecionada.value = null
-  router.get('/caixa', {}, { preserveState: false })
-}
-
 const formatarNomeForma = (forma) => {
   if (!forma) return 'Outro'
   switch (forma.toUpperCase()) {
@@ -272,15 +301,4 @@ const formatarNomeForma = (forma) => {
     default: return forma
   }
 }
-
-const pararMonitoramentoPix = () => {
-  if (intervaloChecagem.value) {
-    clearInterval(intervaloChecagem.value)
-    intervaloChecagem.value = null
-  }
-}
-
-onUnmounted(() => {
-  pararMonitoramentoPix()
-})
 </script>

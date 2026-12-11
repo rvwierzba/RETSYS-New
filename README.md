@@ -14,7 +14,7 @@ lentes (com **meio par**), CRM de recall e **WhatsApp automático**. Em produç�
 | Frontend | Vue 3 (Composition API) + Inertia.js + Tailwind CSS, build com Vite 8, fonte Source Sans 3 (auto-hospedada) |
 | Banco | PostgreSQL 16 |
 | IA / OCR | Ollama (leitura de receitas) + Tesseract |
-| Pagamentos | OpenPix (PIX dinâmico, opcional) |
+| Pagamentos | Mercado Pago da própria ótica (Pix, link de pagamento, maquininha Point) ou Pix pela chave da loja — opcional |
 | WhatsApp | Manual (wa.me) ou automático via Evolution API, Z-API ou Webhook |
 | Infra | Docker Compose na VPS, Nginx + Let's Encrypt, deploy por GitHub Actions (runner self-hosted) |
 
@@ -38,6 +38,7 @@ nginx/                  Virtual host de produção
 | [docs/arquitetura.md](docs/arquitetura.md) | Camadas, pipeline HTTP, módulos, convenções |
 | [docs/multi-tenancy.md](docs/multi-tenancy.md) | **Isolamento entre óticas** (3 camadas) e correção de dados legados |
 | [docs/perfis-e-permissoes.md](docs/perfis-e-permissoes.md) | Vendedor, Admin (gestor), Dono, Sistema — matriz de permissões |
+| [docs/pagamentos.md](docs/pagamentos.md) | **Pagamentos**: Mercado Pago (Pix, link, maquininha Point) e Pix pela chave da loja; passo a passo do Mercado Pago Developers |
 | [docs/whatsapp.md](docs/whatsapp.md) | Mensagens manuais e automáticas, provedores, gatilhos, fila |
 | [docs/tabela-precos-meio-par.md](docs/tabela-precos-meio-par.md) | Tabela de lentes, herança matriz→filial, meio par |
 | [docs/deploy-e-operacao.md](docs/deploy-e-operacao.md) | Deploy, checklist, cópia do banco, consultas, rollback |

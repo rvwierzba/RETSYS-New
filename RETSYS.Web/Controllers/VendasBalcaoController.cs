@@ -341,6 +341,31 @@ namespace RETSYS.Web.Controllers
                 venda.Itens.Add(item);
             }
 
+            // Venda paga por cobrança eletrônica (Pix / maquininha Point): vincula e usa a forma efetivamente paga
+            if (dto.CobrancaId.HasValue && dto.CobrancaId.Value != Guid.Empty)
+            {
+                var cobranca = await _context.CobrancasPagamento.FirstOrDefaultAsync(c => c.Id == dto.CobrancaId.Value
+                    && c.OticaId == oticaId && c.Alvo == AlvosCobranca.Avulsa && c.VendaBalcaoId == null);
+                string? erroCobranca = cobranca == null ? "Cobrança não encontrada ou já usada em outra venda."
+                    : cobranca.Status != StatusCobranca.Aprovada ? "O pagamento desta venda ainda não foi aprovado."
+                    : Math.Abs(cobranca.Valor - valorLiquido) > 0.01m ? "O valor da venda mudou depois da cobrança. Gere uma nova cobrança."
+                    : null;
+                if (erroCobranca != null)
+                {
+                    if (Request.Headers.ContainsKey("X-Inertia"))
+                    {
+                        MensagemFlash.Definir(HttpContext, "erro", erroCobranca);
+                        return RedirectToAction(nameof(Pdv));
+                    }
+                    return BadRequest(erroCobranca);
+                }
+                var (forma, _) = RETSYS.Infrastructure.Pagamentos.RegistroRecebimento.FormaDoTipo(cobranca!.TipoPagamento);
+                venda.FormaPagamento = forma;
+                venda.Parcelas = cobranca.Parcelas ?? 1;
+                cobranca.VendaBalcao = venda;
+                cobranca.BaixaAplicada = true;
+            }
+
             _context.VendasBalcao.Add(venda);
             await _context.SaveChangesAsync();
 
@@ -415,6 +440,8 @@ namespace RETSYS.Web.Controllers
         public string? FormaPagamento { get; set; }
         public int? Parcelas { get; set; }
         public string? Observacoes { get; set; }
+        /// <summary>Cobrança eletrônica (avulsa) já aprovada que paga esta venda.</summary>
+        public Guid? CobrancaId { get; set; }
         public List<ItemVendaInputDto> Itens { get; set; } = new List<ItemVendaInputDto>();
     }
 

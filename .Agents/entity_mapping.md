@@ -317,6 +317,14 @@ Fila de mensagens automáticas (ver `docs/whatsapp.md`).
 - `CriadoEm`, `ProximaTentativaEm`, `EnviadoEm?`
 - Índices: (`Status`, `ProximaTentativaEm`), (`OticaId`, `ChaveDeduplicacao`), (`OticaId`, `CriadoEm`)
 
+### 2.15.2 `CobrancaPagamento` (Tabela: `cobrancas_pagamento`) - NOVO 2026-12
+Cobrança eletrônica (ver `docs/pagamentos.md`). `OticaId` (FK), `Alvo` (PARCELA/SALDO_OS/AVULSA), `OrdemServicoId?`, `ParcelaId?`, `VendaBalcaoId?`,
+`Provedor` (MERCADO_PAGO/PIX_CHAVE), `Meio` (PIX/LINK/MAQUININHA), `Valor`, `Status` (PENDENTE/APROVADA/RECUSADA/CANCELADA/EXPIRADA/ESTORNADA),
+`GatewayId`, `GatewayPagamentoId`, `PixCopiaECola`, `QrCodeBase64`, `LinkPagamento`, `TerminalId`, dados do pagamento aprovado
+(`TipoPagamento`, `Bandeira`, `Parcelas`, `CodigoAutorizacao`, `Nsu`, `UltimosDigitos`, `ValorPago`, `AprovadaEm`), `BaixaAplicada` (idempotência).
+Filtro global + `GuardiaoIsolamento`. `ConfiguracaoLoja` ganhou `PixChave/PixNomeRecebedor/PixCidade` e `MercadoPago*` (tokens cifrados, user id, terminal Point, parcelas máximas).
+Tabela técnica `DataProtectionKeys` (chaves do ASP.NET Data Protection, sem ótica).
+
 ### 2.16 `OsAuditoriaLog` (Tabela: `os_auditoria_logs`)
 - `Id`: `Guid` (PK)
 - `OticaId`: `Guid` (FK `oticas`, Restrict)

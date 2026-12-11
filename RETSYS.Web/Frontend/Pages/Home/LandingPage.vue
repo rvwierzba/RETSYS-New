@@ -7,7 +7,8 @@
         <a href="#inicio"><MarcaRetsys /></a>
         <nav class="flex items-center gap-6 text-sm">
           <a href="#funcionalidades" class="hidden md:inline text-slate-600 hover:text-slate-900">Funcionalidades</a>
-          <a href="#redes" class="hidden md:inline text-slate-600 hover:text-slate-900">Redes de óticas</a>
+          <a href="#pagamentos" class="hidden md:inline text-slate-600 hover:text-slate-900">Pagamentos</a>
+          <a href="#redes" class="hidden lg:inline text-slate-600 hover:text-slate-900">Redes de óticas</a>
           <a :href="linkWhatsApp" target="_blank" rel="noopener" class="hidden sm:inline text-slate-600 hover:text-slate-900">Suporte</a>
           <Link href="/login" class="bg-marca-700 hover:bg-marca-800 text-white font-medium px-4 py-2 rounded transition-colors">Entrar</Link>
         </nav>
@@ -82,6 +83,32 @@
       </article>
     </section>
 
+    <!-- Pagamentos integrados -->
+    <section id="pagamentos" class="bg-logo-50 border-y border-logo-100">
+      <div class="max-w-6xl mx-auto px-6 py-16 md:py-24 grid lg:grid-cols-12 gap-10 items-center">
+        <div class="lg:col-span-5 space-y-5">
+          <p class="text-sm font-medium text-logo-700">Pagamentos integrados</p>
+          <h2 class="text-2xl md:text-3xl font-semibold leading-snug">Receba pelo sistema, com o dinheiro direto na conta da ótica</h2>
+          <p class="text-slate-700 leading-relaxed">
+            Conecte a conta Mercado Pago da ótica em um clique e cobre sem digitar valor: o RETSYS dá baixa sozinho na OS,
+            na parcela do carnê ou na venda assim que o cliente paga.
+          </p>
+          <dl class="space-y-4">
+            <div v-for="p in pagamentos" :key="p.titulo" class="border-l-2 border-logo-500 pl-4">
+              <dt class="font-semibold text-slate-900">{{ p.titulo }}</dt>
+              <dd class="text-slate-700 mt-0.5 leading-relaxed">{{ p.texto }}</dd>
+            </div>
+          </dl>
+          <p class="text-sm text-slate-600">
+            Já tem maquininha de outra empresa? Continue usando: o registro manual do pagamento segue funcionando normalmente.
+          </p>
+        </div>
+        <figure class="lg:col-span-7 rounded-md overflow-hidden border border-slate-200 shadow-lg bg-white">
+          <img :src="'/img/landing/cobranca.webp'" width="2160" height="1350" alt="Cobrança por Pix na tela do RETSYS, com QR Code e confirmação automática do pagamento" loading="lazy" class="w-full h-auto block" />
+        </figure>
+      </div>
+    </section>
+
     <!-- Redes de óticas -->
     <section id="redes" class="bg-marca-50 border-y border-marca-100">
       <div class="max-w-6xl mx-auto px-6 py-16 md:py-20 grid lg:grid-cols-12 gap-10">
@@ -138,7 +165,7 @@ const ganhos = [
   { titulo: 'OS sem papel', texto: 'Receita, medidas, armação, lentes e pagamento numa única ficha, com número sequencial por loja.' },
   { titulo: 'Laboratório sob controle', texto: 'Lentes pedidas, atrasadas e prontas para retirada à vista de toda a equipe.' },
   { titulo: 'Cliente avisado', texto: 'Mensagens de WhatsApp quando a OS é registrada e quando os óculos ficam prontos.' },
-  { titulo: 'Caixa que fecha', texto: 'Recebimentos, carnê, PIX e comissão de cada vendedor calculados sozinhos.' },
+  { titulo: 'Receba no sistema', texto: 'Pix na tela, link de pagamento e maquininha com baixa automática na OS e no carnê.' },
 ]
 
 const blocos = [
@@ -190,6 +217,13 @@ const blocos = [
     imagem: '/img/landing/ordens.webp',
     alt: 'Lista de ordens de serviço com indicadores, filtros e situação de cada OS',
   },
+]
+
+const pagamentos = [
+  { titulo: 'Pix na tela com baixa automática', texto: 'O QR Code aparece no balcão; quando o cliente paga, a OS ou a parcela já fica quitada.' },
+  { titulo: 'Link de pagamento pelo WhatsApp', texto: 'Cobre sinal ou saldo à distância, com Pix ou cartão parcelado em até 12x.' },
+  { titulo: 'Maquininha Point integrada', texto: 'O valor vai direto para a maquininha do balcão, sem digitar e sem erro de troco.' },
+  { titulo: 'Sem taxa do RETSYS', texto: 'A ótica paga só as tarifas que já tem com o Mercado Pago. Sem Mercado Pago? Gere Pix pela própria chave da loja, de graça.' },
 ]
 
 const rede = [

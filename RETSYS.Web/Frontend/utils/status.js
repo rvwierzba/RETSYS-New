@@ -26,6 +26,11 @@ const ROTULOS = {
   // Fila de WhatsApp
   ENVIADA: 'Enviada',
   FALHA: 'Falha',
+  // Cobranças eletrônicas
+  APROVADA: 'Aprovada',
+  RECUSADA: 'Recusada',
+  EXPIRADA: 'Expirada',
+  ESTORNADA: 'Estornada',
 }
 
 export function rotuloStatus(codigo) {

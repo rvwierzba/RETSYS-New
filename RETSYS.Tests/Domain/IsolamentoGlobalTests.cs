@@ -168,6 +168,31 @@ namespace RETSYS.Tests.Domain
         }
 
         [Fact]
+        public void CobrancaPagamento_IsoladaPorOtica()
+        {
+            using (var sys = Contexto(t => t.AtivarModoSistema()))
+            {
+                sys.CobrancasPagamento.Add(new CobrancaPagamento { OticaId = _outraRede, Alvo = AlvosCobranca.SaldoOs, OrdemServicoId = _osOutraRede, Valor = 10m, Descricao = "B" });
+                sys.SaveChanges();
+            }
+
+            using var db = ComoLoja(_matriz);
+            Assert.Empty(db.CobrancasPagamento.ToList());
+
+            // Não pode cobrar OS de outra ótica, nem gravar cobrança com OticaId alheio
+            db.CobrancasPagamento.Add(new CobrancaPagamento { OticaId = _matriz, Alvo = AlvosCobranca.SaldoOs, OrdemServicoId = _osOutraRede, Valor = 10m, Descricao = "x" });
+            Assert.Throws<ViolacaoIsolamentoException>(() => db.SaveChanges());
+            db.ChangeTracker.Clear();
+            db.CobrancasPagamento.Add(new CobrancaPagamento { OticaId = _outraRede, Alvo = AlvosCobranca.Avulsa, Valor = 10m, Descricao = "x" });
+            Assert.Throws<ViolacaoIsolamentoException>(() => db.SaveChanges());
+            db.ChangeTracker.Clear();
+
+            db.CobrancasPagamento.Add(new CobrancaPagamento { OticaId = _matriz, Alvo = AlvosCobranca.SaldoOs, OrdemServicoId = _osMatriz, Valor = 10m, Descricao = "ok" });
+            db.SaveChanges();
+            Assert.Single(db.CobrancasPagamento.ToList());
+        }
+
+        [Fact]
         public void OsMarcadaComoPronta_EnfileiraWhatsAppQuandoGatilhoLigado()
         {
             using (var sys = Contexto(t => t.AtivarModoSistema()))

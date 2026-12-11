@@ -17,6 +17,7 @@ using RETSYS.Domain.Enums;
 using RETSYS.Web.Infrastructure;
 using RETSYS.Web.Services.WhatsApp;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.DataProtection;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -80,6 +81,20 @@ builder.Services.AddHttpClient(ServicoEnvioWhatsApp.NomeHttpClient, c => c.Timeo
 builder.Services.AddScoped<ServicoEnvioWhatsApp>();
 builder.Services.AddScoped<ServicoMensagensWhatsApp>();
 builder.Services.AddHostedService<WhatsAppWorker>();
+
+// Pagamentos: Mercado Pago (conta da própria ótica) + Pix pela chave da loja. Ver docs/pagamentos.md
+builder.Services.AddSingleton(RETSYS.Web.Services.Pagamentos.OpcoesMercadoPago.DoAmbiente());
+builder.Services.AddHttpClient(RETSYS.Web.Services.Pagamentos.ClienteMercadoPago.NomeHttpClient, c => c.Timeout = TimeSpan.FromSeconds(25));
+builder.Services.AddSingleton<RETSYS.Web.Services.Pagamentos.ClienteMercadoPago>();
+builder.Services.AddScoped<RETSYS.Web.Services.Pagamentos.ServicoCobrancas>();
+builder.Services.AddHostedService<RETSYS.Web.Services.Pagamentos.CobrancasWorker>();
+builder.Services.AddMemoryCache();
+
+// Chaves de criptografia (cookie de login e tokens de integração) persistidas no banco:
+// sobrevivem aos deploys, então ninguém é deslogado e os tokens continuam legíveis.
+builder.Services.AddDataProtection()
+    .SetApplicationName("RETSYS")
+    .PersistKeysToDbContext<ApplicationDbContext>();
 
 builder.Services.AddControllersWithViews()
     .AddJsonOptions(opcoes =>

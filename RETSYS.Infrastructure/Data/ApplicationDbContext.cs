@@ -15,7 +15,7 @@ namespace RETSYS.Infrastructure.Data
     ///     de outra ótica e referenciar (FK) registros que o usuário não enxerga.
     ///  Sem ContextoTenant (testes/design-time) os filtros ficam desligados.
     /// </summary>
-    public class ApplicationDbContext : DbContext
+    public class ApplicationDbContext : DbContext, Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.IDataProtectionKeyContext
     {
         private readonly ContextoTenant? _tenant;
 
@@ -79,6 +79,13 @@ namespace RETSYS.Infrastructure.Data
         public DbSet<FechamentoComissao> FechamentosComissao => Set<FechamentoComissao>();
         public DbSet<OsAuditoriaLog> OsAuditoriaLogs => Set<OsAuditoriaLog>();
         public DbSet<MensagemWhatsapp> MensagensWhatsapp => Set<MensagemWhatsapp>();
+        public DbSet<CobrancaPagamento> CobrancasPagamento => Set<CobrancaPagamento>();
+
+        /// <summary>
+        /// Chaves do ASP.NET Data Protection (cookie de login e tokens de integração cifrados).
+        /// Ficam no banco para sobreviver aos deploys. Não pertencem a nenhuma ótica.
+        /// </summary>
+        public DbSet<Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey> DataProtectionKeys { get; set; } = null!;
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -532,6 +539,17 @@ namespace RETSYS.Infrastructure.Data
                 b.Property(c => c.WhatsappHoraRotinaDiaria).HasDefaultValue(9);
                 b.Property(c => c.WhatsappDiasAntesVencimento).HasDefaultValue(2);
                 b.Ignore(c => c.WhatsappAutomacaoAtiva);
+                b.Property(c => c.PixChave).HasMaxLength(150);
+                b.Property(c => c.PixNomeRecebedor).HasMaxLength(60);
+                b.Property(c => c.PixCidade).HasMaxLength(40);
+                b.Property(c => c.MercadoPagoModoConexao).HasMaxLength(10);
+                b.Property(c => c.MercadoPagoAccessToken).HasColumnType("text");
+                b.Property(c => c.MercadoPagoRefreshToken).HasColumnType("text");
+                b.Property(c => c.MercadoPagoUserId).HasMaxLength(40);
+                b.Property(c => c.MercadoPagoContaNome).HasMaxLength(150);
+                b.Property(c => c.MercadoPagoTerminalId).HasMaxLength(80);
+                b.Property(c => c.MercadoPagoTerminalNome).HasMaxLength(120);
+                b.Property(c => c.MercadoPagoParcelasMaximas).HasDefaultValue(12);
                 b.Ignore(c => c.PixAtivo);
 
                 b.HasOne(c => c.Otica)
@@ -659,6 +677,44 @@ namespace RETSYS.Infrastructure.Data
                 b.HasIndex(m => new { m.OticaId, m.CriadoEm });
             });
 
+            // COBRANCAS_PAGAMENTO (Pix, link, maquininha)
+            modelBuilder.Entity<CobrancaPagamento>(b =>
+            {
+                b.ToTable("cobrancas_pagamento");
+                b.HasKey(c => c.Id);
+                b.Property(c => c.Alvo).HasMaxLength(20).IsRequired();
+                b.Property(c => c.Provedor).HasMaxLength(20).IsRequired();
+                b.Property(c => c.Meio).HasMaxLength(20).IsRequired();
+                b.Property(c => c.Status).HasMaxLength(20).IsRequired();
+                b.Property(c => c.Valor).HasPrecision(10, 2);
+                b.Property(c => c.ValorPago).HasPrecision(10, 2);
+                b.Property(c => c.Descricao).HasMaxLength(250).IsRequired();
+                b.Property(c => c.GatewayId).HasMaxLength(80);
+                b.Property(c => c.GatewayPagamentoId).HasMaxLength(80);
+                b.Property(c => c.GatewayStatusDetalhe).HasMaxLength(120);
+                b.Property(c => c.PixCopiaECola).HasColumnType("text");
+                b.Property(c => c.QrCodeBase64).HasColumnType("text");
+                b.Property(c => c.LinkPagamento).HasMaxLength(500);
+                b.Property(c => c.TerminalId).HasMaxLength(80);
+                b.Property(c => c.TipoPagamento).HasMaxLength(40);
+                b.Property(c => c.Bandeira).HasMaxLength(40);
+                b.Property(c => c.CodigoAutorizacao).HasMaxLength(40);
+                b.Property(c => c.Nsu).HasMaxLength(40);
+                b.Property(c => c.UltimosDigitos).HasMaxLength(8);
+                b.Property(c => c.UltimoErro).HasMaxLength(1000);
+                b.Ignore(c => c.Finalizada);
+
+                b.HasOne(c => c.Otica).WithMany().HasForeignKey(c => c.OticaId).OnDelete(DeleteBehavior.Restrict);
+                b.HasOne(c => c.OrdemServico).WithMany().HasForeignKey(c => c.OrdemServicoId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+                b.HasOne(c => c.Parcela).WithMany().HasForeignKey(c => c.ParcelaId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+                b.HasOne(c => c.VendaBalcao).WithMany().HasForeignKey(c => c.VendaBalcaoId).IsRequired(false).OnDelete(DeleteBehavior.Restrict);
+
+                b.HasIndex(c => new { c.OticaId, c.CriadoEm });
+                b.HasIndex(c => c.GatewayId);
+                b.HasIndex(c => c.GatewayPagamentoId);
+                b.HasIndex(c => new { c.Status, c.CriadoEm });
+            });
+
             ConfigurarFiltrosDeIsolamento(modelBuilder);
         }
 
@@ -683,6 +739,7 @@ namespace RETSYS.Infrastructure.Data
             modelBuilder.Entity<ConfiguracaoLoja>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
             modelBuilder.Entity<OsAuditoriaLog>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
             modelBuilder.Entity<MensagemWhatsapp>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
+            modelBuilder.Entity<CobrancaPagamento>().HasQueryFilter(e => FiltroDesligado || OticasPermitidasFiltro.Contains(e.OticaId));
 
             // Catálogo de lentes: filiais leem a tabela da matriz (gravação continua restrita pelo Guardião)
             modelBuilder.Entity<Lente>().HasQueryFilter(e => FiltroDesligado || OticasCatalogoFiltro.Contains(e.OticaId));

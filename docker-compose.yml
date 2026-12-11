@@ -36,6 +36,10 @@ services:
       dockerfile: RETSYS.Web/Dockerfile
     container_name: retsys_app_container
     restart: always
+    # Segredos e chaves de integração (Mercado Pago, Spotify, URL pública). O arquivo é gerado pelo
+    # workflow de deploy a partir dos secrets do GitHub (ver docs/deploy-e-operacao.md e docs/pagamentos.md).
+    env_file:
+      - .env
     ports:
       # Amarrado ao localhost para receber tráfego apenas via Nginx local (80/443)
       - "127.0.0.1:5000:8080"

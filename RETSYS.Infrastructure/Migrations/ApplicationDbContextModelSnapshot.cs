@@ -22,6 +22,25 @@ namespace RETSYS.Infrastructure.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("FriendlyName")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Xml")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("DataProtectionKeys");
+                });
+
             modelBuilder.Entity("RETSYS.Domain.Entities.Armacao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -257,6 +276,144 @@ namespace RETSYS.Infrastructure.Migrations
                     b.ToTable("clientes", (string)null);
                 });
 
+            modelBuilder.Entity("RETSYS.Domain.Entities.CobrancaPagamento", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Alvo")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<DateTime?>("AprovadaEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("BaixaAplicada")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Bandeira")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("CodigoAutorizacao")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CriadoPorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Descricao")
+                        .IsRequired()
+                        .HasMaxLength(250)
+                        .HasColumnType("character varying(250)");
+
+                    b.Property<DateTime?>("ExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("GatewayId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("GatewayPagamentoId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("GatewayStatusDetalhe")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("LinkPagamento")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Meio")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Nsu")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<Guid?>("OrdemServicoId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("OticaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("ParcelaId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int?>("Parcelas")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PixCopiaECola")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Provedor")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("QrCodeBase64")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("TerminalId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("TipoPagamento")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("UltimoErro")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("UltimosDigitos")
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)");
+
+                    b.Property<decimal>("Valor")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<decimal?>("ValorPago")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("numeric(10,2)");
+
+                    b.Property<Guid?>("VendaBalcaoId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GatewayId");
+
+                    b.HasIndex("GatewayPagamentoId");
+
+                    b.HasIndex("OrdemServicoId");
+
+                    b.HasIndex("ParcelaId");
+
+                    b.HasIndex("VendaBalcaoId");
+
+                    b.HasIndex("OticaId", "CriadoEm");
+
+                    b.HasIndex("Status", "CriadoEm");
+
+                    b.ToTable("cobrancas_pagamento", (string)null);
+                });
+
             modelBuilder.Entity("RETSYS.Domain.Entities.Comissao", b =>
                 {
                     b.Property<Guid>("Id")
@@ -359,6 +516,49 @@ namespace RETSYS.Infrastructure.Migrations
                         .HasMaxLength(20)
                         .HasColumnType("character varying(20)");
 
+                    b.Property<string>("MercadoPagoAccessToken")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("MercadoPagoConectado")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("MercadoPagoConectadoEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MercadoPagoContaNome")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("MercadoPagoModoConexao")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<bool>("MercadoPagoModoTeste")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("MercadoPagoParcelasMaximas")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasDefaultValue(12);
+
+                    b.Property<string>("MercadoPagoRefreshToken")
+                        .HasColumnType("text");
+
+                    b.Property<string>("MercadoPagoTerminalId")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("MercadoPagoTerminalNome")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("MercadoPagoTokenExpiraEm")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MercadoPagoUserId")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("NomeLoja")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -376,6 +576,18 @@ namespace RETSYS.Infrastructure.Migrations
                     b.Property<string>("PixApiKey")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<string>("PixChave")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<string>("PixCidade")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("PixNomeRecebedor")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
 
                     b.Property<string>("WhatsappApiToken")
                         .HasMaxLength(500)
@@ -1517,6 +1729,38 @@ namespace RETSYS.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Otica");
+                });
+
+            modelBuilder.Entity("RETSYS.Domain.Entities.CobrancaPagamento", b =>
+                {
+                    b.HasOne("RETSYS.Domain.Entities.OrdemServico", "OrdemServico")
+                        .WithMany()
+                        .HasForeignKey("OrdemServicoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RETSYS.Domain.Entities.Otica", "Otica")
+                        .WithMany()
+                        .HasForeignKey("OticaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("RETSYS.Domain.Entities.ParcelaPagamento", "Parcela")
+                        .WithMany()
+                        .HasForeignKey("ParcelaId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("RETSYS.Domain.Entities.VendaBalcao", "VendaBalcao")
+                        .WithMany()
+                        .HasForeignKey("VendaBalcaoId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.Navigation("OrdemServico");
+
+                    b.Navigation("Otica");
+
+                    b.Navigation("Parcela");
+
+                    b.Navigation("VendaBalcao");
                 });
 
             modelBuilder.Entity("RETSYS.Domain.Entities.Comissao", b =>

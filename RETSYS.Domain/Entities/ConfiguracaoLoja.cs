@@ -19,6 +19,33 @@ namespace RETSYS.Domain.Entities
         public string? PixApiKey { get; set; }
         public bool PixAtivo => !string.IsNullOrWhiteSpace(PixApiKey);
 
+        // ===== Pix pela chave da loja (gratuito, sem intermediário, baixa manual) =====
+        /// <summary>Chave Pix da ótica (CNPJ, CPF, e-mail, telefone +55... ou aleatória).</summary>
+        public string? PixChave { get; set; }
+        /// <summary>Nome do recebedor exibido no app do banco (máx. 25 caracteres no BR Code).</summary>
+        public string? PixNomeRecebedor { get; set; }
+        /// <summary>Cidade do recebedor (máx. 15 caracteres no BR Code).</summary>
+        public string? PixCidade { get; set; }
+
+        // ===== Mercado Pago (conta da própria ótica, conectada via OAuth ou token colado) =====
+        public bool MercadoPagoConectado { get; set; }
+        /// <summary>OAUTH (botão "Conectar") ou MANUAL (access token colado pelo gestor).</summary>
+        public string? MercadoPagoModoConexao { get; set; }
+        /// <summary>Access token cifrado (Data Protection). Nunca vai para o navegador.</summary>
+        public string? MercadoPagoAccessToken { get; set; }
+        /// <summary>Refresh token cifrado (somente OAuth).</summary>
+        public string? MercadoPagoRefreshToken { get; set; }
+        public DateTime? MercadoPagoTokenExpiraEm { get; set; }
+        public string? MercadoPagoUserId { get; set; }
+        public string? MercadoPagoContaNome { get; set; }
+        public bool MercadoPagoModoTeste { get; set; }
+        public DateTime? MercadoPagoConectadoEm { get; set; }
+        /// <summary>Maquininha Point vinculada à loja (terminal id do Mercado Pago).</summary>
+        public string? MercadoPagoTerminalId { get; set; }
+        public string? MercadoPagoTerminalNome { get; set; }
+        /// <summary>Parcelamento máximo oferecido no link de pagamento.</summary>
+        public int MercadoPagoParcelasMaximas { get; set; } = 12;
+
         // ===== Tabela de preços =====
         /// <summary>
         /// Percentual padrão do valor de tabela cobrado quando o cliente leva MEIO PAR (apenas uma lente).

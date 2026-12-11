@@ -28,7 +28,7 @@ namespace RETSYS.Infrastructure.Tenancy
         {
             typeof(Usuario), typeof(Marca), typeof(Armacao), typeof(Lente), typeof(Cliente),
             typeof(ReceitaCliente), typeof(VendaBalcao), typeof(OrdemServico), typeof(ConfiguracaoLoja),
-            typeof(OsAuditoriaLog), typeof(MensagemWhatsapp)
+            typeof(OsAuditoriaLog), typeof(MensagemWhatsapp), typeof(CobrancaPagamento)
         };
 
         /// <summary>Entidades sem OticaId: a ótica vem do pai (FK, tipo do pai).</summary>

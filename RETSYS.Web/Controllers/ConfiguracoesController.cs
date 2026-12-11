@@ -25,11 +25,183 @@ namespace RETSYS.Web.Controllers
 
         private readonly ApplicationDbContext _context;
         private readonly ServicoEnvioWhatsApp _envio;
+        private readonly RETSYS.Web.Services.Pagamentos.ServicoCobrancas _cobrancas;
+        private readonly RETSYS.Web.Services.Pagamentos.ClienteMercadoPago _mp;
 
-        public ConfiguracoesController(ApplicationDbContext context, ServicoEnvioWhatsApp envio)
+        public ConfiguracoesController(ApplicationDbContext context, ServicoEnvioWhatsApp envio,
+            RETSYS.Web.Services.Pagamentos.ServicoCobrancas cobrancas, RETSYS.Web.Services.Pagamentos.ClienteMercadoPago mp)
         {
             _context = context;
             _envio = envio;
+            _cobrancas = cobrancas;
+            _mp = mp;
+        }
+
+        // =====================================================================================
+        // PAGAMENTOS: Mercado Pago (conta da própria ótica) e Pix pela chave da loja
+        // =====================================================================================
+
+        private IActionResult VoltarPagamentos(string tipo, string mensagem)
+        {
+            MensagemFlash.Definir(HttpContext, tipo, mensagem);
+            return Redirect("/configuracoes#pagamentos");
+        }
+
+        /// <summary>Passo 1 do OAuth: leva o gestor ao Mercado Pago para autorizar o RETSYS na conta da ótica.</summary>
+        [HttpGet("/configuracoes/mercadopago/conectar")]
+        public IActionResult ConectarMercadoPago()
+        {
+            if (!_mp.Opcoes.OAuthConfigurado)
+                return VoltarPagamentos("erro", "A conexão automática com o Mercado Pago ainda não foi habilitada no servidor. Use a opção de colar o access token.");
+            var oticaId = ObterOticaId();
+            var state = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+            var verifier = RETSYS.Web.Services.Pagamentos.ClienteMercadoPago.NovoCodeVerifier();
+            HttpContext.Session.SetString("MP:state", state);
+            HttpContext.Session.SetString("MP:verifier", verifier);
+            HttpContext.Session.SetString("MP:otica", oticaId.ToString());
+            return Redirect(_mp.UrlAutorizacao(state, verifier));
+        }
+
+        /// <summary>Passo 2 do OAuth: o Mercado Pago devolve o gestor com o código de autorização.</summary>
+        [HttpGet("/configuracoes/mercadopago/retorno")]
+        public async Task<IActionResult> RetornoMercadoPago([FromQuery] string? code, [FromQuery] string? state, [FromQuery] string? error, CancellationToken ct)
+        {
+            var stateEsperado = HttpContext.Session.GetString("MP:state");
+            var verifier = HttpContext.Session.GetString("MP:verifier");
+            var oticaSessao = HttpContext.Session.GetString("MP:otica");
+            HttpContext.Session.Remove("MP:state");
+            HttpContext.Session.Remove("MP:verifier");
+            HttpContext.Session.Remove("MP:otica");
+
+            if (!string.IsNullOrEmpty(error)) return VoltarPagamentos("erro", "A autorização foi cancelada no Mercado Pago.");
+            if (string.IsNullOrEmpty(code) || stateEsperado == null || state != stateEsperado || verifier == null
+                || oticaSessao != ObterOticaId().ToString())
+                return VoltarPagamentos("erro", "Não foi possível validar o retorno do Mercado Pago. Tente conectar novamente.");
+
+            try
+            {
+                var token = await _mp.TrocarCodigoAsync(code, verifier, ct);
+                var conta = await _mp.ObterContaAsync(token.AccessToken, ct);
+                var cfg = await ObterOuCriarConfigAsync();
+                if (cfg == null) return VoltarPagamentos("erro", "Ótica não identificada.");
+                _cobrancas.SalvarToken(cfg, token with { UserId = token.UserId ?? conta.Id }, "OAUTH");
+                cfg.MercadoPagoContaNome = conta.Nome;
+                cfg.MercadoPagoConectadoEm = DateTime.UtcNow;
+                await _context.SaveChangesAsync(ct);
+                return VoltarPagamentos("sucesso", $"Conta Mercado Pago conectada: {conta.Nome}.");
+            }
+            catch (RETSYS.Web.Services.Pagamentos.ErroMercadoPago ex)
+            {
+                return VoltarPagamentos("erro", $"O Mercado Pago recusou a conexão. {ex.Message}");
+            }
+        }
+
+        /// <summary>Alternativa ao OAuth: o gestor cola o Access Token de produção da conta da ótica.</summary>
+        [HttpPost("/configuracoes/mercadopago/token")]
+        public async Task<IActionResult> SalvarTokenMercadoPago([FromBody] DtoTokenMercadoPago dados, CancellationToken ct)
+        {
+            var token = dados?.AccessToken?.Trim();
+            if (string.IsNullOrEmpty(token) || token.Length < 20)
+                return VoltarPagamentos("erro", "Cole o Access Token completo da conta Mercado Pago da ótica.");
+            try
+            {
+                var conta = await _mp.ObterContaAsync(token, ct);
+                var cfg = await ObterOuCriarConfigAsync();
+                if (cfg == null) return VoltarPagamentos("erro", "Ótica não identificada.");
+                _cobrancas.SalvarToken(cfg, new RETSYS.Web.Services.Pagamentos.TokenMercadoPago(token, null, 0, conta.Id,
+                    !token.StartsWith("TEST-")), "MANUAL");
+                cfg.MercadoPagoContaNome = conta.Nome;
+                cfg.MercadoPagoConectadoEm = DateTime.UtcNow;
+                await _context.SaveChangesAsync(ct);
+                return VoltarPagamentos("sucesso", $"Conta Mercado Pago conectada: {conta.Nome}.");
+            }
+            catch (RETSYS.Web.Services.Pagamentos.ErroMercadoPago ex)
+            {
+                return VoltarPagamentos("erro", $"Token recusado pelo Mercado Pago. {ex.Message}");
+            }
+        }
+
+        [HttpPost("/configuracoes/mercadopago/desconectar")]
+        public async Task<IActionResult> DesconectarMercadoPago()
+        {
+            var cfg = await ObterOuCriarConfigAsync();
+            if (cfg != null)
+            {
+                RETSYS.Web.Services.Pagamentos.ServicoCobrancas.Desconectar(cfg);
+                await _context.SaveChangesAsync();
+            }
+            return VoltarPagamentos("sucesso", "Conta Mercado Pago desconectada. As cobranças voltam a ser registradas manualmente.");
+        }
+
+        /// <summary>Maquininhas Point da conta conectada (para o gestor escolher a do balcão).</summary>
+        [HttpGet("/api/configuracoes/mercadopago/terminais")]
+        public async Task<IActionResult> ListarTerminais(CancellationToken ct)
+        {
+            var cfg = await ObterOuCriarConfigAsync();
+            if (cfg == null || !cfg.MercadoPagoConectado) return BadRequest(new { mensagem = "Conecte a conta Mercado Pago primeiro." });
+            try
+            {
+                var token = await _cobrancas.TokenDaOticaAsync(cfg, ct);
+                var lista = await _mp.ListarTerminaisAsync(token, ct);
+                return Ok(lista.Select(t => new { id = t.Id, modo = t.Modo }));
+            }
+            catch (Exception ex) when (ex is RETSYS.Web.Services.Pagamentos.ErroMercadoPago or RETSYS.Web.Services.Pagamentos.ErroCobranca)
+            {
+                return StatusCode(502, new { mensagem = ex.Message });
+            }
+        }
+
+        [HttpPost("/configuracoes/mercadopago/terminal")]
+        public async Task<IActionResult> SalvarTerminal([FromBody] DtoTerminal dados, CancellationToken ct)
+        {
+            var cfg = await ObterOuCriarConfigAsync();
+            if (cfg == null || !cfg.MercadoPagoConectado) return VoltarPagamentos("erro", "Conecte a conta Mercado Pago primeiro.");
+
+            if (string.IsNullOrWhiteSpace(dados?.TerminalId))
+            {
+                cfg.MercadoPagoTerminalId = null;
+                cfg.MercadoPagoTerminalNome = null;
+                await _context.SaveChangesAsync(ct);
+                return VoltarPagamentos("sucesso", "Maquininha desvinculada.");
+            }
+            try
+            {
+                var token = await _cobrancas.TokenDaOticaAsync(cfg, ct);
+                // A maquininha precisa estar em modo PDV para receber as cobranças enviadas pelo sistema
+                await _mp.AtivarModoPdvAsync(token, dados.TerminalId.Trim(), ct);
+                cfg.MercadoPagoTerminalId = dados.TerminalId.Trim();
+                cfg.MercadoPagoTerminalNome = string.IsNullOrWhiteSpace(dados.Nome) ? "Maquininha do balcão" : dados.Nome.Trim();
+                await _context.SaveChangesAsync(ct);
+                return VoltarPagamentos("sucesso", "Maquininha vinculada. Reinicie a Point para ativar o modo integrado, se ela pedir.");
+            }
+            catch (Exception ex) when (ex is RETSYS.Web.Services.Pagamentos.ErroMercadoPago or RETSYS.Web.Services.Pagamentos.ErroCobranca)
+            {
+                return VoltarPagamentos("erro", $"Não foi possível vincular a maquininha. {ex.Message}");
+            }
+        }
+
+        [HttpPost("/configuracoes/pagamentos")]
+        public async Task<IActionResult> SalvarPagamentos([FromBody] DtoPagamentos dados)
+        {
+            var cfg = await ObterOuCriarConfigAsync();
+            if (cfg == null || dados == null) return VoltarPagamentos("erro", "Ótica não identificada.");
+
+            var chave = dados.PixChave?.Trim();
+            if (!string.IsNullOrEmpty(chave))
+            {
+                try
+                {
+                    // Valida gerando um código de teste
+                    RETSYS.Infrastructure.Pagamentos.PixBrCode.Gerar(chave, dados.PixNomeRecebedor ?? cfg.NomeLoja, dados.PixCidade ?? "BRASIL", 1m);
+                }
+                catch (ArgumentException ex) { return VoltarPagamentos("erro", ex.Message); }
+            }
+            cfg.PixChave = string.IsNullOrEmpty(chave) ? null : chave;
+            cfg.PixNomeRecebedor = dados.PixNomeRecebedor?.Trim();
+            cfg.PixCidade = dados.PixCidade?.Trim();
+            cfg.MercadoPagoParcelasMaximas = Math.Clamp(dados.ParcelasMaximas ?? 12, 1, 12);
+            await _context.SaveChangesAsync();
+            return VoltarPagamentos("sucesso", "Configurações de pagamento salvas.");
         }
 
         private async Task<ConfiguracaoLoja?> ObterOuCriarConfigAsync()
@@ -136,7 +308,25 @@ namespace RETSYS.Web.Controllers
                     resumoFila,
                     fila = ultimas
                 },
-                percentualMeioPar = config.PercentualMeioPar
+                percentualMeioPar = config.PercentualMeioPar,
+                pagamentos = new
+                {
+                    oauthDisponivel = _mp.Opcoes.OAuthConfigurado,
+                    conectado = config.MercadoPagoConectado,
+                    modoConexao = config.MercadoPagoModoConexao,
+                    contaNome = config.MercadoPagoContaNome,
+                    conectadoEm = config.MercadoPagoConectadoEm,
+                    tokenExpiraEm = config.MercadoPagoTokenExpiraEm,
+                    modoTeste = config.MercadoPagoModoTeste,
+                    terminalId = config.MercadoPagoTerminalId,
+                    terminalNome = config.MercadoPagoTerminalNome,
+                    parcelasMaximas = config.MercadoPagoParcelasMaximas,
+                    pixChave = config.PixChave ?? "",
+                    pixNomeRecebedor = config.PixNomeRecebedor ?? config.NomeLoja,
+                    pixCidade = config.PixCidade ?? "",
+                    webhookUrl = (_mp.Opcoes.UrlPublica ?? $"https://{Request.Host}") + "/api/webhooks/mercadopago",
+                    redirectUri = _mp.Opcoes.RedirectUri
+                }
             });
         }
 
@@ -301,4 +491,7 @@ namespace RETSYS.Web.Controllers
         string? MsgParcela);
 
     public record DtoTesteWhatsApp(string? Telefone);
+    public record DtoTokenMercadoPago(string? AccessToken);
+    public record DtoTerminal(string? TerminalId, string? Nome);
+    public record DtoPagamentos(string? PixChave, string? PixNomeRecebedor, string? PixCidade, int? ParcelasMaximas);
 }

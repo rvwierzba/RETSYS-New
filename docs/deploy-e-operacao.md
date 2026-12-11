@@ -13,6 +13,15 @@
 
 Ao subir, o container aplica as **migrations pendentes** e roda o seeder antes de aceitar requisições.
 
+## Segredos (GitHub → Settings → Secrets → Actions)
+
+| Secret | Uso |
+|---|---|
+| `SPOTIFY_CLIENT_ID`, `SPOTIFY_CLIENT_SECRET` | Player Spotify |
+| `MERCADOPAGO_CLIENT_ID`, `MERCADOPAGO_CLIENT_SECRET`, `MERCADOPAGO_WEBHOOK_SECRET` | Pagamentos (ver `docs/pagamentos.md`) |
+
+O workflow grava o `.env` da VPS e o `docker-compose.yml` repassa esse arquivo ao container (`env_file`).
+
 ## Containers (`docker-compose.yml`)
 
 | Serviço | Imagem | Porta (somente 127.0.0.1) |
@@ -82,5 +91,6 @@ SELECT "OticaId", "Tipo", "Status", count(*) FROM mensagens_whatsapp WHERE "Cria
   (`RETSYS_CONNECTION_STRING`) vindas dos secrets do GitHub, como já é feito com o Spotify.
 - Fotos de perfil ficam em `wwwroot/uploads` **dentro do container** e se perdem a cada rebuild; para
   mantê-las, monte um volume em `/app/wwwroot/uploads`.
-- As chaves de Data Protection (que cifram o cookie de login) também são recriadas a cada deploy, então os
-  usuários precisam entrar de novo após cada publicação.
+- As chaves de Data Protection (cookie de login e tokens do Mercado Pago) ficam no banco (`DataProtectionKeys`)
+  desde 12/2026: deploys não deslogam mais ninguém. **Não apague essa tabela** — os tokens das óticas ficariam ilegíveis
+  (seria preciso reconectar o Mercado Pago).

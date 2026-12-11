@@ -213,29 +213,6 @@
             <p class="text-xs text-slate-600">Também pode ser ajustado na tela Tabela de lentes, inclusive por linha de preço.</p>
           </div>
 
-          <!-- Integração Gateway PIX -->
-          <div class="bg-white p-5 rounded-md border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-base font-semibold text-slate-900">PIX (OpenPix)</h3>
-              <span :class="form.PixApiKey ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'" class="px-1.5 py-0.5 rounded text-xs font-medium">
-                {{ form.PixApiKey ? 'Conectado' : 'Manual' }}
-              </span>
-            </div>
-
-            <div>
-              <label class="block text-xs font-medium text-slate-600 mb-1">Token da OpenPix (App ID)</label>
-              <input 
-                v-model="form.PixApiKey" 
-                type="password" 
-                placeholder="Token de produção (live_...) ou de testes (tests_...)" 
-                class="w-full rounded border-slate-300 text-sm tabular-nums" 
-              />
-              <p class="text-xs text-slate-600 mt-1">
-                Em branco, o caixa recebe só em dinheiro ou maquininha. Com um token válido, o caixa passa a gerar QR Code PIX.
-              </p>
-            </div>
-          </div>
-
           <!-- Botão de Gravação do Formulário Principal -->
           <div class="flex justify-end">
             <button 
@@ -248,6 +225,123 @@
             </button>
           </div>
         </form>
+
+        <!-- PAGAMENTOS: Mercado Pago (conta da própria ótica) e Pix pela chave da loja — ver docs/pagamentos.md -->
+        <section id="pagamentos" class="bg-white p-5 rounded-md border border-slate-200 space-y-5">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">Pagamentos</h3>
+              <p class="text-sm text-slate-600 max-w-2xl">
+                Receba por Pix na tela, link de pagamento e maquininha com baixa automática. O dinheiro vai direto para a conta da
+                ótica — o RETSYS não cobra taxa. Usa outra maquininha (Stone, Cielo, Rede…)? Continue registrando o pagamento normalmente.
+              </p>
+            </div>
+            <span :class="pag.conectado ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'" class="px-1.5 py-0.5 rounded text-xs font-medium">
+              {{ pag.conectado ? 'Mercado Pago conectado' : 'Sem integração' }}
+            </span>
+          </div>
+
+          <!-- Conta Mercado Pago -->
+          <div class="border border-slate-200 rounded p-4 space-y-3">
+            <p class="text-sm font-semibold text-slate-900">Conta Mercado Pago da ótica</p>
+
+            <template v-if="pag.conectado">
+              <dl class="grid sm:grid-cols-3 gap-3 text-sm">
+                <div><dt class="text-xs text-slate-500">Conta</dt><dd class="text-slate-900">{{ pag.contaNome || '—' }}</dd></div>
+                <div><dt class="text-xs text-slate-500">Conexão</dt><dd class="text-slate-900">{{ pag.modoConexao === 'OAUTH' ? 'Autorizada pelo Mercado Pago' : 'Access token' }}</dd></div>
+                <div v-if="pag.tokenExpiraEm"><dt class="text-xs text-slate-500">Renovação automática até</dt><dd class="text-slate-900 tabular-nums">{{ dataBr(pag.tokenExpiraEm) }}</dd></div>
+              </dl>
+              <p v-if="pag.modoTeste" class="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-3 py-2">Credenciais de teste: as cobranças não movimentam dinheiro real.</p>
+              <button type="button" class="text-sm text-red-700 hover:underline" @click="desconectarMp">Desconectar conta</button>
+            </template>
+
+            <template v-else>
+              <div class="flex flex-wrap items-center gap-3">
+                <a v-if="pag.oauthDisponivel" href="/configuracoes/mercadopago/conectar" class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded">
+                  Conectar com Mercado Pago
+                </a>
+                <a href="https://www.mercadopago.com.br/" target="_blank" rel="noopener" class="text-sm text-marca-700 hover:underline">
+                  Ainda não tem conta? Crie grátis no Mercado Pago
+                </a>
+              </div>
+              <p class="text-xs text-slate-600">
+                Você entra na sua conta Mercado Pago, autoriza o RETSYS a criar cobranças e volta para cá. O cadastro e a análise
+                da conta (CNPJ, documentos) são feitos pelo próprio Mercado Pago.
+              </p>
+              <details class="text-sm" :open="!pag.oauthDisponivel">
+                <summary class="cursor-pointer text-slate-700">Conectar colando o access token</summary>
+                <form class="mt-3 space-y-2" @submit.prevent="salvarTokenMp">
+                  <label class="block text-xs font-medium text-slate-600">Access Token de produção da conta da ótica</label>
+                  <input v-model="tokenManual" type="password" autocomplete="off" placeholder="APP_USR-..." class="w-full rounded text-sm" />
+                  <p class="text-xs text-slate-500">Mercado Pago Developers → Suas integrações → aplicação → Credenciais de produção → Access Token.</p>
+                  <button type="submit" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded">Validar e conectar</button>
+                </form>
+              </details>
+            </template>
+          </div>
+
+          <!-- Maquininha Point -->
+          <div v-if="pag.conectado" class="border border-slate-200 rounded p-4 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <p class="text-sm font-semibold text-slate-900">Maquininha Point no balcão</p>
+              <span v-if="pag.terminalId" class="px-1.5 py-0.5 rounded text-xs font-medium bg-emerald-50 text-emerald-800">Vinculada</span>
+            </div>
+            <p v-if="pag.terminalId" class="text-sm text-slate-700">{{ pag.terminalNome }} <span class="text-xs text-slate-500 tabular-nums">({{ pag.terminalId }})</span></p>
+            <p class="text-xs text-slate-600">O valor da OS ou da venda vai direto para a maquininha, sem digitar. Funciona com Point Smart e Point Pro ligadas à conta acima.</p>
+            <div class="flex flex-wrap gap-2 items-end">
+              <button type="button" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded" :disabled="buscandoTerminais" @click="buscarTerminais">
+                {{ buscandoTerminais ? 'Buscando…' : 'Buscar maquininhas da conta' }}
+              </button>
+              <button v-if="pag.terminalId" type="button" class="text-sm text-red-700 hover:underline" @click="vincularTerminal(null)">Desvincular</button>
+            </div>
+            <p v-if="erroTerminais" class="text-sm text-red-700">{{ erroTerminais }}</p>
+            <ul v-if="terminais.length" class="divide-y divide-slate-100 border border-slate-200 rounded">
+              <li v-for="t in terminais" :key="t.id" class="flex items-center justify-between px-3 py-2 text-sm">
+                <span class="tabular-nums">{{ t.id }} <span class="text-xs text-slate-500">· modo {{ t.modo || '—' }}</span></span>
+                <button type="button" class="text-marca-700 hover:underline" @click="vincularTerminal(t.id)">Usar esta</button>
+              </li>
+            </ul>
+            <p v-else-if="terminaisBuscados" class="text-sm text-slate-600">Nenhuma maquininha encontrada nesta conta.</p>
+          </div>
+
+          <!-- Pix pela chave + parcelamento -->
+          <form class="border border-slate-200 rounded p-4 space-y-3" @submit.prevent="salvarPagamentos">
+            <p class="text-sm font-semibold text-slate-900">Pix pela chave da loja e parcelamento</p>
+            <p class="text-xs text-slate-600">
+              Sem Mercado Pago, o RETSYS gera o QR Code Pix com a chave da loja (gratuito, o dinheiro cai direto na conta).
+              Nesse modo o atendente confirma o recebimento conferindo o extrato. Com o Mercado Pago conectado a confirmação é automática.
+            </p>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Chave Pix</label>
+                <input v-model="formPag.pixChave" type="text" placeholder="CNPJ, e-mail, +55... ou aleatória" class="w-full rounded text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nome do recebedor</label>
+                <input v-model="formPag.pixNomeRecebedor" type="text" maxlength="60" class="w-full rounded text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Cidade</label>
+                <input v-model="formPag.pixCidade" type="text" maxlength="40" class="w-full rounded text-sm" />
+              </div>
+            </div>
+            <div class="max-w-xs">
+              <label class="block text-xs font-medium text-slate-600 mb-1">Parcelamento máximo no link de pagamento</label>
+              <select v-model.number="formPag.parcelasMaximas" class="w-full rounded text-sm">
+                <option v-for="n in 12" :key="n" :value="n">{{ n === 1 ? 'À vista' : `Até ${n}x` }}</option>
+              </select>
+            </div>
+            <button type="submit" class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded">Salvar pagamentos</button>
+          </form>
+
+          <details v-if="ehSistema" class="text-xs text-slate-600">
+            <summary class="cursor-pointer">Dados técnicos da integração (suporte)</summary>
+            <dl class="mt-2 space-y-1 tabular-nums">
+              <div>URL de notificações (webhook): <code>{{ pag.webhookUrl }}</code></div>
+              <div>URL de retorno do OAuth: <code>{{ pag.redirectUri || 'não configurada (MERCADOPAGO_REDIRECT_URI)' }}</code></div>
+            </dl>
+          </details>
+        </section>
 
         <!-- Teste e fila de mensagens -->
         <div class="bg-white p-5 rounded-md border border-slate-200 space-y-4">
@@ -325,10 +419,12 @@
 <script setup>
 import { rotuloStatus } from '../../utils/status.js'
 import { ref, computed } from 'vue'
-import { useForm, router } from '@inertiajs/vue3'
+import { useForm, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'
 
 const props = defineProps({
+  pagamentos: { type: Object, default: () => ({}) },
+  Pagamentos: { type: Object, default: null },
   nomeLoja: String,
   NomeLoja: String,
   cnpj: String,
@@ -443,5 +539,38 @@ const salvarConfiguracoes = () => {
     preserveScroll: true,
     preserveState: false
   })
+}
+
+// ===== Pagamentos (Mercado Pago / Pix pela chave) =====
+const pag = computed(() => props.Pagamentos ?? props.pagamentos ?? {})
+const ehSistema = computed(() => !!usePage().props.auth?.ehSistema)
+const tokenManual = ref('')
+const terminais = ref([])
+const terminaisBuscados = ref(false)
+const buscandoTerminais = ref(false)
+const erroTerminais = ref('')
+const formPag = ref({
+  pixChave: pag.value.pixChave || '',
+  pixNomeRecebedor: pag.value.pixNomeRecebedor || '',
+  pixCidade: pag.value.pixCidade || '',
+  parcelasMaximas: pag.value.parcelasMaximas || 12,
+})
+const dataBr = (d) => d ? new Date(d).toLocaleDateString('pt-BR') : '—'
+const opcoesRecarga = { preserveScroll: true, preserveState: false }
+const salvarTokenMp = () => router.post('/configuracoes/mercadopago/token', { accessToken: tokenManual.value }, opcoesRecarga)
+const desconectarMp = () => { if (confirm('Desconectar a conta Mercado Pago? As cobranças voltam a ser manuais.')) router.post('/configuracoes/mercadopago/desconectar', {}, opcoesRecarga) }
+const salvarPagamentos = () => router.post('/configuracoes/pagamentos', formPag.value, opcoesRecarga)
+const vincularTerminal = (id) => router.post('/configuracoes/mercadopago/terminal', { terminalId: id, nome: id ? 'Maquininha do balcão' : null }, opcoesRecarga)
+async function buscarTerminais() {
+  erroTerminais.value = ''
+  buscandoTerminais.value = true
+  try {
+    const r = await fetch('/api/configuracoes/mercadopago/terminais', { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+    const dados = await r.json().catch(() => ({}))
+    if (!r.ok) throw new Error(dados.mensagem || 'Não foi possível consultar as maquininhas.')
+    terminais.value = dados
+    terminaisBuscados.value = true
+  } catch (e) { erroTerminais.value = e.message }
+  finally { buscandoTerminais.value = false }
 }
 </script>

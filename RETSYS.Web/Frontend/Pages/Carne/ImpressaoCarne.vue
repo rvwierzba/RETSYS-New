@@ -105,7 +105,14 @@
             </div>
 
             <!-- Botão de Quitação Rápida no Balcão (Oculto na Impressão) -->
-            <div v-if="!p.paga && !p.Paga" class="pt-2 flex justify-end print:hidden">
+            <div v-if="!p.paga && !p.Paga" class="pt-2 flex justify-end gap-2 print:hidden">
+              <button
+                type="button"
+                @click="abrirCobrancaParcela(p)"
+                class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors"
+              >
+                Cobrar por Pix ou cartão
+              </button>
               <button
                 @click="quitarParcela(p.id || p.Id, p.valor || p.Valor)"
                 class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors"
@@ -126,12 +133,20 @@
 
     </div>
 
+    <ModalCobranca
+      :aberto="cobrancaAberta"
+      v-bind="cobrancaAlvo"
+      @fechar="aoFecharCobranca"
+      @aprovada="aoAprovarCobranca"
+    />
+
   </div>
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
+import ModalCobranca from '../../Shared/ModalCobranca.vue'
 
 const props = defineProps({
   Ordem: Object,
@@ -157,6 +172,38 @@ const quitarParcela = (parcelaId, valor) => {
     }, {
       preserveScroll: true
     })
+  }
+}
+
+// Cobrança eletrônica da parcela (Pix / link / maquininha) via ModalCobranca
+const cobrancaAberta = ref(false)
+const cobrancaAlvo = ref({ alvo: 'PARCELA', ordemServicoId: null, parcelaId: null, valor: 0, descricao: '' })
+let cobrancaFoiAprovada = false
+
+const abrirCobrancaParcela = (p) => {
+  const os = props.Ordem || props.ordem || {}
+  const osId = os.id || os.Id
+  const numeroOS = os.numeroOS || os.NumeroOS
+  cobrancaAlvo.value = {
+    alvo: 'PARCELA',
+    ordemServicoId: osId ? String(osId) : null,
+    parcelaId: String(p.id || p.Id),
+    valor: Number(p.valor || p.Valor || 0),
+    descricao: `Parcela ${p.numeroParcela || p.NumeroParcela} da OS ${numeroOS}`
+  }
+  cobrancaFoiAprovada = false
+  cobrancaAberta.value = true
+}
+
+const aoAprovarCobranca = () => {
+  cobrancaFoiAprovada = true
+}
+
+const aoFecharCobranca = (cobranca) => {
+  cobrancaAberta.value = false
+  if (cobrancaFoiAprovada || cobranca?.status === 'APROVADA') {
+    cobrancaFoiAprovada = false
+    router.reload({ preserveScroll: true })
   }
 }
 

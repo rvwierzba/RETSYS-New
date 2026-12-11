@@ -589,7 +589,13 @@ Entregar
                   </button>
                 </div>
 
-                <div class="flex items-center justify-end text-xs font-medium">
+                <div class="flex items-center justify-end gap-3 text-xs font-medium">
+                  <button
+                    v-if="saldoOS(os) > 0"
+                    @click="abrirCobrancaSaldo(os)"
+                    class="text-marca-700 hover:underline"
+                    title="Cobrar o saldo por Pix ou cartão"
+                  >Cobrar saldo</button>
                   <button
                     @click="abrirDetalhesOS(os)"
                     class="text-marca-700 hover:text-marca-800 hover:underline"
@@ -892,6 +898,12 @@ Abrir no WhatsApp
                   <option :value="6">6x</option>
                 </select>
               </div>
+
+              <button
+                type="button"
+                @click="abrirCobrancaSaldo(osSelecionada)"
+                class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded"
+              >Cobrar saldo por Pix ou cartão</button>
             </div>
 
             <div v-else class="p-3 bg-emerald-50 rounded text-sm text-emerald-800">
@@ -1001,6 +1013,13 @@ Abrir no WhatsApp
         </div>
       </div>
 
+      <ModalCobranca
+        :aberto="cobrancaAberta"
+        v-bind="cobrancaAlvo"
+        @fechar="aoFecharCobranca"
+        @aprovada="aoAprovarCobranca"
+      />
+
     </div>
   </AuthenticatedLayout>
 </template>
@@ -1010,6 +1029,7 @@ import { ref, computed, watch } from 'vue'
 import { router, Link } from '@inertiajs/vue3'
 import axios from 'axios'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'
+import ModalCobranca from '../../Shared/ModalCobranca.vue'
 
 const props = defineProps({
   lancadas: Array,
@@ -1430,6 +1450,50 @@ const confirmarEntrega = async () => {
   } finally {
     salvandoFluxo.value = false
   }
+}
+
+// 6b. AÇÃO: Cobrança eletrônica do saldo (Mercado Pago / Pix). Ver docs/pagamentos.md
+const saldoOS = (os) => Number(os?.valorRestante || os?.ValorRestante || 0)
+const cobrancaAberta = ref(false)
+const cobrancaAlvo = ref({ alvo: 'SALDO_OS', ordemServicoId: null, parcelaId: null, valor: 0, descricao: '' })
+let cobrancaFoiAprovada = false
+
+const abrirCobrancaSaldo = (os) => {
+  if (!os) return
+  cobrancaAlvo.value = {
+    alvo: 'SALDO_OS',
+    ordemServicoId: String(os.id || os.Id),
+    parcelaId: null,
+    valor: saldoOS(os),
+    descricao: `Saldo da OS ${os.numeroOS || os.NumeroOS}`,
+  }
+  cobrancaFoiAprovada = false
+  cobrancaAberta.value = true
+}
+
+const recarregarAposCobranca = () => {
+  router.reload({
+    preserveScroll: true,
+    onSuccess: () => {
+      // Se o modal de entrega estiver aberto, troca a OS pela versão recarregada (saldo atualizado)
+      if (modalEntregaAberto.value && osSelecionada.value) {
+        const id = String(osSelecionada.value.id || osSelecionada.value.Id)
+        const todas = [...listaProntas.value, ...listaEmMontagem.value, ...listaAguardandoLente.value, ...listaConfirmadas.value, ...listaLancadas.value]
+        const nova = todas.find(o => String(o.id || o.Id) === id)
+        if (nova) osSelecionada.value = nova
+      }
+    },
+  })
+}
+
+const aoAprovarCobranca = () => {
+  cobrancaFoiAprovada = true
+  recarregarAposCobranca()
+}
+
+const aoFecharCobranca = (cobranca) => {
+  cobrancaAberta.value = false
+  if (cobranca?.status === 'APROVADA' && !cobrancaFoiAprovada) recarregarAposCobranca()
 }
 
 // 7. AÇÃO: Ver Detalhes Completos da OS

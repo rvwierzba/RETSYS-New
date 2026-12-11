@@ -36,6 +36,10 @@ vale na hora — não é preciso esperar o cookie (8h) expirar.
 | Meio par na OS (checkbox) | ✅ | ✅ | ✅ | ✅ |
 | PDV balcão / comprovante | ✅ | ✅ | ✅ | ✅ |
 | Carnê: imprimir / receber parcela | ✅ | ✅ | ✅ | ✅ |
+| Cobrar por Pix, link ou maquininha (OS, carnê, caixa, venda balcão) | ✅ | ✅ | ✅ | ✅ |
+| Confirmar Pix pela chave da loja | ✅ | ✅ | ✅ | ✅ |
+| **Estornar** cobrança eletrônica | ❌ | ✅ | ✅ | ✅ |
+| Conectar Mercado Pago, maquininha e chave Pix | ❌ | ✅ | ✅ | ✅ |
 | Estoque, marcas, tabela de lentes: **consultar** | ✅ (sem custo) | ✅ | ✅ | ✅ |
 | Estoque, marcas, tabela de lentes: **criar/editar/excluir** | ❌ | ✅ | ✅ | ✅ |
 | **% do meio par** (padrão da loja e por linha) | ❌ | ✅ | ✅ | ✅ |

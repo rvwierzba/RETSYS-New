@@ -548,7 +548,72 @@
             </table>
           </div>
         </div>
+
+        <!-- Pagamentos eletrônicos (Mercado Pago / Pix) -->
+        <div class="space-y-3">
+          <div class="border-b border-slate-200 pb-2 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-semibold text-slate-900">Pagamentos eletrônicos</h3>
+              <p v-if="saldoAtualOS > 0" class="text-xs text-slate-600 tabular-nums">Saldo registrado na OS: R$ {{ formatarMoeda(saldoAtualOS) }}</p>
+            </div>
+            <button
+              v-if="saldoAtualOS > 0 && !osCancelada"
+              type="button"
+              @click="abrirCobrancaSaldo"
+              class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded"
+            >Cobrar saldo</button>
+          </div>
+
+          <p v-if="erroEstorno" class="p-2 rounded border border-red-200 bg-red-50 text-sm text-red-800">{{ erroEstorno }}</p>
+          <p v-if="carregandoPagamentos" class="text-sm text-slate-500">Carregando…</p>
+          <p v-else-if="erroPagamentos" class="p-2 rounded border border-red-200 bg-red-50 text-sm text-red-800">{{ erroPagamentos }}</p>
+          <p v-else-if="pagamentosOS.length === 0" class="text-sm text-slate-500">Nenhum pagamento eletrônico nesta OS.</p>
+          <div v-else class="overflow-x-auto border border-slate-200 rounded">
+            <table class="w-full text-left text-sm border-collapse">
+              <thead class="bg-slate-50 text-xs font-medium text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="py-2 px-3 font-medium">Data</th>
+                  <th class="py-2 px-3 font-medium">Forma</th>
+                  <th class="py-2 px-3 font-medium text-right">Valor</th>
+                  <th class="py-2 px-3 font-medium">Status</th>
+                  <th class="py-2 px-3 font-medium">Autorização / NSU</th>
+                  <th class="py-2 px-3 font-medium"></th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 tabular-nums">
+                <tr v-for="c in pagamentosOS" :key="c.id">
+                  <td class="py-2 px-3 text-slate-700">{{ formatarDataHora(c.aprovadaEm || c.criadoEm) }}</td>
+                  <td class="py-2 px-3 text-slate-700">{{ descreverFormaCobranca(c) }}</td>
+                  <td class="py-2 px-3 text-right font-medium text-slate-900">R$ {{ formatarMoeda(c.valorPago ?? c.valor) }}</td>
+                  <td class="py-2 px-3 text-slate-700">{{ rotuloStatus(c.status) }}</td>
+                  <td class="py-2 px-3 text-xs text-slate-600">
+                    <span v-if="c.codigoAutorizacao">{{ c.codigoAutorizacao }}</span>
+                    <span v-if="c.codigoAutorizacao && c.nsu"> / </span>
+                    <span v-if="c.nsu">{{ c.nsu }}</span>
+                    <span v-if="!c.codigoAutorizacao && !c.nsu">—</span>
+                  </td>
+                  <td class="py-2 px-3 text-right">
+                    <button
+                      v-if="ehGestao && c.status === 'APROVADA'"
+                      type="button"
+                      :disabled="estornandoId === c.id"
+                      class="text-xs text-red-700 hover:underline disabled:opacity-50"
+                      @click="estornarCobranca(c)"
+                    >Estornar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
+
+      <ModalCobranca
+        :aberto="cobrancaAberta"
+        v-bind="cobrancaAlvo"
+        @fechar="aoFecharCobranca"
+        @aprovada="aoAprovarCobranca"
+      />
 
       <!-- ABA 5: HISTÓRICO DE ALTERAÇÕES -->
       <div v-show="abaAtiva === 'auditoria'" class="bg-white p-5 rounded-md border border-slate-200 space-y-5">
@@ -611,9 +676,10 @@
 
 <script setup>
 import { rotuloStatus } from '../../utils/status.js'
-import { ref, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { ref, computed, onMounted } from 'vue'
+import { router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'
+import ModalCobranca from '../../Shared/ModalCobranca.vue'
 
 const props = defineProps({
   Ordem: Object,
@@ -819,6 +885,113 @@ const salvarEdicao = () => {
 const formatarMoeda = (val) => {
   return Number(val || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
+
+// Cobrança eletrônica do saldo (Mercado Pago / Pix). Ver docs/pagamentos.md
+// O saldo vem do que está gravado na OS (não do formulário em edição) e acompanha a recarga da página.
+const page = usePage()
+const ehGestao = computed(() => !!page.props.auth?.permissoes?.gestao)
+const idOS = computed(() => String(ordemData.value.id || ordemData.value.Id || ''))
+const saldoAtualOS = computed(() => {
+  const f = ordemData.value.financeiro || ordemData.value.Financeiro || {}
+  return Number(f.valorRestante ?? f.ValorRestante ?? 0)
+})
+const osCancelada = computed(() => ['CANCELADO', 'CANCELADA'].includes(ordemData.value.status || ordemData.value.Status))
+
+const cobrancaAberta = ref(false)
+const cobrancaAlvo = ref({ alvo: 'SALDO_OS', ordemServicoId: null, parcelaId: null, valor: 0, descricao: '' })
+let cobrancaFoiAprovada = false
+
+const abrirCobrancaSaldo = () => {
+  cobrancaAlvo.value = {
+    alvo: 'SALDO_OS',
+    ordemServicoId: idOS.value,
+    parcelaId: null,
+    valor: saldoAtualOS.value,
+    descricao: `Saldo da OS ${ordemData.value.numeroOS || ordemData.value.NumeroOS}`,
+  }
+  cobrancaFoiAprovada = false
+  cobrancaAberta.value = true
+}
+
+const recarregarPagina = () => {
+  router.reload({ preserveScroll: true, onSuccess: () => carregarPagamentosOS() })
+}
+
+const aoAprovarCobranca = () => {
+  cobrancaFoiAprovada = true
+  recarregarPagina()
+}
+
+const aoFecharCobranca = (cobranca) => {
+  cobrancaAberta.value = false
+  if (cobranca?.status === 'APROVADA' && !cobrancaFoiAprovada) recarregarPagina()
+  else carregarPagamentosOS()
+}
+
+const pagamentosOS = ref([])
+const carregandoPagamentos = ref(false)
+const erroPagamentos = ref('')
+const erroEstorno = ref('')
+const estornandoId = ref(null)
+
+const apiCobrancas = async (url, opcoes = {}) => {
+  const r = await fetch(url, {
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    credentials: 'same-origin',
+    ...opcoes,
+  })
+  const dados = await r.json().catch(() => ({}))
+  if (!r.ok) throw new Error(dados.mensagem || 'Não foi possível concluir. Tente de novo.')
+  return dados
+}
+
+const carregarPagamentosOS = async () => {
+  if (!idOS.value) return
+  carregandoPagamentos.value = true
+  erroPagamentos.value = ''
+  try {
+    const lista = await apiCobrancas(`/api/cobrancas?ordemServicoId=${encodeURIComponent(idOS.value)}`)
+    pagamentosOS.value = Array.isArray(lista) ? lista : []
+  } catch (e) {
+    pagamentosOS.value = []
+    erroPagamentos.value = e.message
+  } finally {
+    carregandoPagamentos.value = false
+  }
+}
+
+const estornarCobranca = async (c) => {
+  if (!confirm(`Estornar o pagamento de R$ ${formatarMoeda(c.valorPago ?? c.valor)}? O dinheiro volta para o cliente e a baixa é desfeita.`)) return
+  estornandoId.value = c.id
+  erroEstorno.value = ''
+  try {
+    await apiCobrancas(`/api/cobrancas/${c.id}/estornar`, { method: 'POST' })
+    recarregarPagina()
+  } catch (e) {
+    erroEstorno.value = e.message
+  } finally {
+    estornandoId.value = null
+  }
+}
+
+const descreverFormaCobranca = (c) => {
+  const meio = { PIX: 'Pix', LINK: 'Link de pagamento', MAQUININHA: 'Maquininha' }[c.meio] || c.meio || '—'
+  const tipo = { credit_card: 'crédito', debit_card: 'débito', bank_transfer: 'Pix', pix: 'Pix', account_money: 'saldo Mercado Pago' }[c.tipoPagamento]
+  const extras = []
+  if (tipo && tipo !== meio) extras.push(tipo)
+  if (c.bandeira && c.tipoPagamento !== 'pix' && c.tipoPagamento !== 'bank_transfer') extras.push(c.bandeira)
+  if (c.parcelas > 1) extras.push(`${c.parcelas}x`)
+  return extras.length ? `${meio} (${extras.join(', ')})` : meio
+}
+
+const formatarDataHora = (dt) => {
+  if (!dt) return '--'
+  const d = new Date(dt)
+  if (isNaN(d)) return dt
+  return d.toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+onMounted(carregarPagamentosOS)
 
 const obterCorStatus = (st) => {
   switch (st) {

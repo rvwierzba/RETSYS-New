@@ -87,7 +87,7 @@ namespace RETSYS.Web.Controllers
             var oticaId = ObterOticaId();
 
             var parcela = await _context.ParcelasPagamento
-                .Include(p => p.OrdemServico)
+                .Include(p => p.OrdemServico).ThenInclude(o => o.Financeiro)
                 .FirstOrDefaultAsync(p => p.Id == parcelaId && p.OrdemServico.OticaId == oticaId);
 
             if (parcela == null)
@@ -99,11 +99,10 @@ namespace RETSYS.Web.Controllers
                 return Redirect($"/ordens/{parcela.OrdemServicoId}/carne");
             }
 
-            parcela.DataPagamento = DateTime.UtcNow;
-            parcela.ValorPago = dto.ValorPago > 0 ? dto.ValorPago : parcela.Valor;
-            parcela.JurosAtraso = dto.JurosAtraso ?? 0m;
-            parcela.MultaAtraso = dto.MultaAtraso ?? 0m;
-            parcela.ObservacaoPagamento = dto.Observacao;
+            // Regra única de recebimento: baixa a parcela e abate o saldo da OS
+            RETSYS.Infrastructure.Pagamentos.RegistroRecebimento.QuitarParcela(
+                parcela, parcela.OrdemServico, dto.ValorPago, null, dto.Observacao,
+                dto.JurosAtraso ?? 0m, dto.MultaAtraso ?? 0m);
 
             await _context.SaveChangesAsync();
 

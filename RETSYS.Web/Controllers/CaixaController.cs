@@ -230,15 +230,13 @@ namespace RETSYS.Web.Controllers
         {
             var oticaId = ObterOticaId();
 
-            var parcela = await _context.OrdensServico
-                .Where(os => os.OticaId == oticaId)
-                .SelectMany(os => os.Parcelas)
-                .FirstOrDefaultAsync(p => p.Id == id);
+            var parcela = await _context.ParcelasPagamento
+                .Include(p => p.OrdemServico).ThenInclude(o => o.Financeiro)
+                .FirstOrDefaultAsync(p => p.Id == id && p.OrdemServico.OticaId == oticaId);
 
-            if (parcela != null && !parcela.DataPagamento.HasValue)
+            if (parcela != null && RETSYS.Infrastructure.Pagamentos.RegistroRecebimento.QuitarParcela(
+                    parcela, parcela.OrdemServico, parcela.Valor, null, "Baixa manual no caixa"))
             {
-                parcela.DataPagamento = DateTime.UtcNow;
-                parcela.ValorPago ??= parcela.Valor;
                 await _context.SaveChangesAsync();
             }
 
