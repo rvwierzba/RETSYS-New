@@ -1,148 +1,148 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-6xl mx-auto">
       
       <div>
-        <h1 class="text-2xl font-black text-slate-950">Controle de Equipe</h1>
-        <p class="text-sm text-slate-500">Gerencie os acessos, transferência entre lojas da rede e taxas individuais de comissão de vendedoras, administradores e donos.</p>
+        <h1 class="text-xl font-semibold text-slate-900">Usuários</h1>
+        <p class="text-sm text-slate-600">Acessos, loja de cada funcionário e percentual de comissão.</p>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         <!-- Formulário de Cadastro -->
-        <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm h-fit space-y-4">
-          <h3 class="text-base font-bold text-slate-950">Novo Integrante</h3>
+        <div class="bg-white p-5 rounded-md border border-slate-200 h-fit space-y-4">
+          <h3 class="text-base font-semibold text-slate-900">Novo usuário</h3>
           
           <form @submit.prevent="cadastrarColaborador" class="space-y-4">
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Nome Completo *</label>
-              <input v-model="form.Nome" type="text" placeholder="Ex: Carlos Souza" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input v-model="form.Nome" type="text" placeholder="Ex.: Carlos Souza" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">E-mail Corporativo *</label>
-              <input v-model="form.Email" type="email" placeholder="carlos@otica.com" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">E-mail *</label>
+              <input v-model="form.Email" type="email" placeholder="carlos@otica.com" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Senha de Acesso *</label>
-              <input v-model="form.Senha" type="password" placeholder="••••••••" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Senha *</label>
+              <input v-model="form.Senha" type="password" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Perfil *</label>
-                <select v-model="form.Perfil" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Perfil *</label>
+                <select v-model="form.Perfil" class="w-full rounded border-slate-300 text-sm">
                   <option :value="2">Vendedor</option>
                   <option :value="1">Administrador</option>
-                  <option v-if="ehDono || ehSistema" :value="4">🏢 Dono (Rede)</option>
-                  <option v-if="ehSistema" :value="3">⚡ Sistema (Deus)</option>
+                  <option v-if="ehDono || ehSistema" :value="4">Dono (Rede)</option>
+                  <option v-if="ehSistema" :value="3">Sistema</option>
                 </select>
               </div>
 
               <!-- Novo Campo: Porcentagem de Comissão Individual -->
               <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Comissão (%) *</label>
-                <input v-model.number="form.PercentualComissao" type="number" step="0.1" min="0" max="100" placeholder="3.0" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500 font-mono font-bold" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Comissão (%) *</label>
+                <input v-model.number="form.PercentualComissao" type="number" step="0.1" min="0" max="100" placeholder="3.0" class="w-full rounded border-slate-300 text-sm tabular-nums" required />
               </div>
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Loja / Unidade *</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Loja *</label>
               <select 
                 v-if="listaLojas.length > 0" 
                 v-model="form.OticaId" 
                 @change="atualizarNomeLojaForm"
-                class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500"
+                class="w-full rounded border-slate-300 text-sm"
               >
                 <option v-for="loja in listaLojas" :key="loja.id || loja.Id" :value="loja.id || loja.Id">
                   {{ loja.nome || loja.Nome }}
                 </option>
               </select>
-              <input v-else v-model="form.FilialLoja" type="text" placeholder="Ex: Ótica Matriz" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <input v-else v-model="form.FilialLoja" type="text" placeholder="Ex.: Ótica Matriz" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <button 
               type="submit" 
               :disabled="form.processing"
-              class="w-full bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-3 rounded-xl text-xs transition shadow-sm uppercase tracking-wider flex items-center justify-center min-h-[40px]"
+              class="w-full bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
             >
-              <span v-if="form.processing">Registrando...</span>
-              <span v-else>Registrar Colaborador</span>
+              <span v-if="form.processing">Cadastrando...</span>
+              <span v-else>Cadastrar usuário</span>
             </button>
           </form>
         </div>
 
         <!-- Tabela da Equipe -->
-        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
-          <h3 class="text-base font-bold text-slate-950 mb-4">Funcionários Cadastrados</h3>
+        <div class="lg:col-span-2 bg-white p-5 rounded-md border border-slate-200">
+          <h3 class="text-base font-semibold text-slate-900 mb-3">Usuários cadastrados</h3>
 
-          <div v-if="!listaEquipe || listaEquipe.length === 0" class="text-center py-12 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 text-sm">
-            Nenhum colaborador registrado no sistema.
+          <div v-if="!listaEquipe || listaEquipe.length === 0" class="text-center py-10 text-slate-600 text-sm">
+            Nenhum usuário cadastrado.
           </div>
 
           <div v-else class="overflow-x-auto">
             <table class="w-full text-left text-sm border-collapse">
               <thead>
-                <tr class="border-b border-slate-100 text-slate-400 text-xs font-bold uppercase tracking-wider">
-                  <th class="pb-3">Colaborador</th>
-                  <th class="pb-3">Loja</th>
-                  <th class="pb-3 text-center">Perfil</th>
-                  <th class="pb-3 text-center">% Comis.</th>
-                  <th class="pb-3 text-center">Último Acesso</th>
-                  <th class="pb-3 text-center">Status</th>
-                  <th class="pb-3 text-center">Ações</th>
+                <tr class="border-b border-slate-200 text-slate-600 text-xs font-medium">
+                  <th class="py-2 px-3">Nome</th>
+                  <th class="py-2 px-3">Loja</th>
+                  <th class="py-2 px-3">Perfil</th>
+                  <th class="py-2 px-3 text-right">Comissão</th>
+                  <th class="py-2 px-3">Último acesso</th>
+                  <th class="py-2 px-3">Status</th>
+                  <th class="py-2 px-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr v-for="user in listaEquipe" :key="user.id || user.Id" class="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                  <td class="py-4">
-                    <p class="font-bold text-slate-800">{{ user.nome || user.Nome }}</p>
-                    <p class="text-xs text-slate-400 font-mono">{{ user.email || user.Email }}</p>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="user in listaEquipe" :key="user.id || user.Id" class="hover:bg-slate-50 transition-colors">
+                  <td class="py-2 px-3">
+                    <p class="font-medium text-slate-900">{{ user.nome || user.Nome }}</p>
+                    <p class="text-xs text-slate-600">{{ user.email || user.Email }}</p>
                   </td>
-                  <td class="py-4 text-xs font-semibold text-slate-600">
+                  <td class="py-2 px-3 text-slate-700">
                     {{ user.oticaNome || user.OticaNome || user.filialLoja || user.FilialLoja || 'Matriz' }}
                   </td>
-                  <td class="py-4 text-center">
+                  <td class="py-2 px-3">
                     <span 
                       :class="[
                         (user.perfil === 3 || user.perfilNome === 'Sistema')
-                          ? 'bg-purple-100 text-purple-800 border-purple-300 font-black'
+                          ? 'text-slate-900'
                           : (user.perfil === 4 || user.perfilNome === 'Dono')
-                            ? 'bg-amber-100 text-amber-900 border-amber-300 font-black'
+                            ? 'text-slate-900'
                             : (user.perfil === 1 || user.perfilNome === 'Administrador' || user.perfilNome === 'Admin')
-                              ? 'bg-indigo-50 text-indigo-700 border-indigo-200 font-bold'
-                              : 'bg-slate-100 text-slate-700 border-slate-200 font-medium'
+                              ? 'text-slate-800'
+                              : 'text-slate-700'
                       ]"
-                      class="px-2.5 py-0.5 rounded-full text-xs border"
+                      class="text-sm"
                     >
                       {{ user.perfilNome || user.PerfilNome || (user.perfil === 3 ? 'Sistema' : (user.perfil === 4 ? 'Dono' : (user.perfil === 1 ? 'Admin' : 'Vendedor'))) }}
                     </span>
                   </td>
                   <!-- Coluna do % Individual de Comissão -->
-                  <td class="py-4 text-center font-mono text-xs font-black text-teal-700">
+                  <td class="py-2 px-3 text-right tabular-nums text-slate-900">
                     {{ (user.percentualComissao ?? user.PercentualComissao ?? 3).toFixed(2) }}%
                   </td>
-                  <td class="py-4 text-center font-mono text-xs text-slate-500">
+                  <td class="py-2 px-3 tabular-nums text-xs text-slate-600">
                     {{ formatarDataAcesso(user.ultimoAcesso || user.UltimoAcesso) }}
                   </td>
-                  <td class="py-4 text-center">
-                    <span :class="(user.ativo ?? user.Ativo) ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-red-50 text-red-700 border-red-100'" class="px-2.5 py-0.5 rounded-full text-xs font-bold border">
+                  <td class="py-2 px-3">
+                    <span :class="(user.ativo ?? user.Ativo) ? 'bg-emerald-50 text-emerald-800' : 'bg-slate-100 text-slate-700'" class="px-1.5 py-0.5 rounded text-xs font-medium">
                       {{ (user.ativo ?? user.Ativo) ? 'Ativo' : 'Inativo' }}
                     </span>
                   </td>
-                  <td class="py-4 text-center flex items-center justify-center gap-1.5">
+                  <td class="py-2 px-3 text-right whitespace-nowrap">
                     <button 
                       @click="abrirModalEdicao(user)"
-                      class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm"
-                      title="Editar Colaborador / Transferir Loja"
+                      class="text-marca-700 hover:bg-slate-100 text-sm px-2 py-1 rounded transition-colors"
+                      title="Editar usuário ou transferir de loja"
                     >
-                      ✏️ Editar
+                      Editar
                     </button>
                     <button 
                       @click="alterarStatusUsuario(user.id || user.Id)"
-                      :class="(user.ativo ?? user.Ativo) ? 'bg-slate-950 hover:bg-slate-800' : 'bg-teal-600 hover:bg-teal-700'"
-                      class="text-white text-xs font-bold px-2.5 py-1.5 rounded-lg transition shadow-sm whitespace-nowrap"
+                      :class="(user.ativo ?? user.Ativo) ? 'text-red-700 hover:bg-red-50' : 'text-marca-700 hover:bg-slate-100'"
+                      class="text-sm px-2 py-1 rounded transition-colors whitespace-nowrap"
                     >
                       {{ (user.ativo ?? user.Ativo) ? 'Desativar' : 'Reativar' }}
                     </button>
@@ -156,70 +156,70 @@
       </div>
 
       <!-- MODAL DE EDIÇÃO DE COLABORADOR E TRANSFERÊNCIA DE LOJA -->
-      <div v-if="modalEdicaoAberta" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950">Editar Colaborador</h3>
-            <button @click="modalEdicaoAberta = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+      <div v-if="modalEdicaoAberta" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-md w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">Editar usuário</h3>
+            <button @click="modalEdicaoAberta = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarEdicao" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarEdicao" class="space-y-4">
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Nome Completo *</label>
-              <input v-model="formEdicao.Nome" type="text" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input v-model="formEdicao.Nome" type="text" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">E-mail Corporativo *</label>
-              <input v-model="formEdicao.Email" type="email" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">E-mail *</label>
+              <input v-model="formEdicao.Email" type="email" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Perfil *</label>
-                <select v-model="formEdicao.Perfil" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500">
+                <label class="block text-xs font-medium text-slate-600 mb-1">Perfil *</label>
+                <select v-model="formEdicao.Perfil" class="w-full rounded border-slate-300 text-sm">
                   <option :value="2">Vendedor</option>
                   <option :value="1">Administrador</option>
-                  <option v-if="ehDono || ehSistema" :value="4">🏢 Dono (Rede)</option>
-                  <option v-if="ehSistema" :value="3">⚡ Sistema (Deus)</option>
+                  <option v-if="ehDono || ehSistema" :value="4">Dono (Rede)</option>
+                  <option v-if="ehSistema" :value="3">Sistema</option>
                 </select>
               </div>
 
               <!-- Edição de Comissão Individual -->
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Comissão (%) *</label>
-                <input v-model.number="formEdicao.PercentualComissao" type="number" step="0.1" min="0" max="100" class="w-full rounded-xl border-slate-200 text-sm font-mono font-bold text-teal-700 focus:border-teal-500 focus:ring-teal-500" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Comissão (%) *</label>
+                <input v-model.number="formEdicao.PercentualComissao" type="number" step="0.1" min="0" max="100" class="w-full rounded border-slate-300 text-sm tabular-nums" required />
               </div>
             </div>
 
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Loja / Transferir de Unidade *</label>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Loja *</label>
               <select 
                 v-if="listaLojas.length > 0" 
                 v-model="formEdicao.OticaId" 
                 @change="atualizarNomeLojaEdicao"
-                class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500"
+                class="w-full rounded border-slate-300 text-sm"
               >
                 <option v-for="loja in listaLojas" :key="loja.id || loja.Id" :value="loja.id || loja.Id">
                   {{ loja.nome || loja.Nome }}
                 </option>
               </select>
-              <input v-else v-model="formEdicao.FilialLoja" type="text" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <input v-else v-model="formEdicao.FilialLoja" type="text" class="w-full rounded border-slate-300 text-sm" required />
             </div>
 
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Nova Senha (deixe em branco para manter a atual)</label>
-              <input v-model="formEdicao.NovaSenha" type="password" placeholder="••••••••" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nova senha (deixe em branco para manter a atual)</label>
+              <input v-model="formEdicao.NovaSenha" type="password" class="w-full rounded border-slate-300 text-sm" />
             </div>
 
             <div class="flex items-center gap-2 pt-1">
-              <input v-model="formEdicao.Ativo" type="checkbox" id="editAtivo" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
-              <label for="editAtivo" class="font-bold text-slate-700">Usuário Ativo no Sistema</label>
+              <input v-model="formEdicao.Ativo" type="checkbox" id="editAtivo" class="rounded border-slate-300 text-marca-700" />
+              <label for="editAtivo" class="text-sm text-slate-700">Usuário ativo</label>
             </div>
 
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" @click="modalEdicaoAberta = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
-              <button type="submit" :disabled="formEdicao.processing" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Salvar Alterações</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button type="button" @click="modalEdicaoAberta = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">Cancelar</button>
+              <button type="submit" :disabled="formEdicao.processing" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium transition-colors">Salvar alterações</button>
             </div>
           </form>
         </div>

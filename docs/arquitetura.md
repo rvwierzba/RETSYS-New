@@ -64,6 +64,8 @@ Todos os controllers de negócio herdam **`TenantController`** (`[Authorize]`, `
 
 ## Convenções
 
+- **Visual:** `docs/design-system.md`; o build do front executa `scripts/verificar-design.mjs` antes do Vite.
+
 - **Mensagens ao usuário:** `MensagemFlash.Definir(HttpContext, "erro"|"sucesso", texto)` + redirect.
 - **JSON tolerante:** `ConversorJsonTolerante` converte `""` do Vue em `null` (Guid, data, número, bool).
 - **Props Inertia:** o front aceita PascalCase e camelCase (`p.PrecoVenda ?? p.precoVenda`); em código novo

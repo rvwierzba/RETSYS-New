@@ -1,3 +1,57 @@
+@import '@fontsource-variable/source-sans-3';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Guia visual: docs/design-system.md */
+@layer base {
+  html {
+    font-size: 15px;
+  }
+
+  body {
+    @apply bg-slate-100 text-slate-900 font-sans antialiased;
+    font-feature-settings: "kern" 1;
+  }
+
+  /* Números alinhados em tabelas e campos numéricos (substitui o antigo font-mono) */
+  table,
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
+  }
+
+  input,
+  select,
+  textarea {
+    @apply border border-slate-300 bg-white text-sm text-slate-900 px-2.5 py-1.5;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    @apply outline-none border-marca-600 ring-1 ring-marca-600;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    @apply p-0 h-4 w-4 accent-marca-700;
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    @apply text-slate-400;
+  }
+
+  label {
+    @apply text-slate-700;
+  }
+
+  h1, h2, h3, h4 {
+    @apply text-slate-900;
+  }
+
+  button:disabled {
+    @apply cursor-not-allowed;
+  }
+}

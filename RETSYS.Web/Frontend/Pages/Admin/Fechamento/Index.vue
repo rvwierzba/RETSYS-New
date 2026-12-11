@@ -1,162 +1,163 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
 
-      <!-- CABEÇALHO DA PÁGINA E CONTROLES DE FILTRO -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm no-print">
+      <!-- Cabeçalho e filtros -->
+      <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-3 no-print">
         <div>
-          <h1 class="text-2xl font-black text-slate-950 font-mono tracking-tight flex items-center gap-2">
-            <span>📊 Fechamento do Gerente</span>
+          <h1 class="text-xl font-semibold text-slate-900">
+            <span>Fechamento de caixa</span>
           </h1>
-          <p class="text-xs text-slate-500 mt-1">Consolidação automática do caixa, conferência de recebimentos de balcão e conferência auditável.</p>
+          <p class="text-sm text-slate-600">Resumo do período e conferência dos recebimentos do balcão.</p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <!-- Filtro por Loja (quando houver mais de uma) -->
+          <!-- Filtro por loja (quando houver mais de uma) -->
           <div v-if="listaLojas.length > 1" class="flex items-center">
-            <select 
-              v-model="filtros.lojaId" 
+            <select
+              v-model="filtros.lojaId"
               @change="filtrarLoja"
-              class="rounded-xl border-slate-200 text-xs font-mono font-bold bg-slate-50 py-2 px-3 focus:ring-0 text-slate-800"
+              class="rounded border-slate-300 text-sm py-1.5 px-3 text-slate-700"
             >
-              <option value="">🏢 Todas as Lojas</option>
+              <option value="">Todas as lojas</option>
               <option v-for="l in listaLojas" :key="l.id || l.id" :value="l.id || l.id">
                 {{ l.nome || l.nome }}
               </option>
             </select>
           </div>
 
-          <!-- Botões Rápidos de Período -->
-          <button 
-            @click="filtrarAtalho('hoje')" 
-            :class="filtros.tipoPeriodo === 'hoje' ? 'bg-slate-950 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-            class="px-3 py-2 rounded-xl text-xs font-mono transition"
-          >
-            Hoje
-          </button>
-          <button 
-            @click="filtrarAtalho('semana')" 
-            :class="filtros.tipoPeriodo === 'semana' ? 'bg-slate-950 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-            class="px-3 py-2 rounded-xl text-xs font-mono transition"
-          >
-            Esta Semana
-          </button>
-          <button 
-            @click="filtrarAtalho('mes')" 
-            :class="filtros.tipoPeriodo === 'mes' ? 'bg-slate-950 text-white font-bold' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'"
-            class="px-3 py-2 rounded-xl text-xs font-mono transition"
-          >
-            Este Mês
-          </button>
+          <!-- Atalhos de período -->
+          <div class="inline-flex rounded border border-slate-300 overflow-hidden divide-x divide-slate-300 text-sm">
+            <button
+              @click="filtrarAtalho('hoje')"
+              :class="filtros.tipoPeriodo === 'hoje' ? 'bg-marca-50 text-marca-800 font-medium' : 'bg-white text-slate-700 hover:bg-slate-50'"
+              class="px-3 py-1.5 transition-colors"
+            >
+              Hoje
+            </button>
+            <button
+              @click="filtrarAtalho('semana')"
+              :class="filtros.tipoPeriodo === 'semana' ? 'bg-marca-50 text-marca-800 font-medium' : 'bg-white text-slate-700 hover:bg-slate-50'"
+              class="px-3 py-1.5 transition-colors"
+            >
+              Esta semana
+            </button>
+            <button
+              @click="filtrarAtalho('mes')"
+              :class="filtros.tipoPeriodo === 'mes' ? 'bg-marca-50 text-marca-800 font-medium' : 'bg-white text-slate-700 hover:bg-slate-50'"
+              class="px-3 py-1.5 transition-colors"
+            >
+              Este mês
+            </button>
+          </div>
 
-          <!-- Filtro de Datas Customizado -->
-          <div class="flex items-center gap-1 bg-slate-50 p-1 rounded-xl border border-slate-200">
-            <input v-model="filtros.dataInicio" type="date" class="border-0 bg-transparent text-xs font-mono font-bold focus:ring-0 p-1" />
-            <span class="text-xs text-slate-400 font-bold">até</span>
-            <input v-model="filtros.dataFim" type="date" class="border-0 bg-transparent text-xs font-mono font-bold focus:ring-0 p-1" />
-            <button @click="filtrarCustomizado" class="bg-teal-600 text-white font-bold px-3 py-1.5 rounded-lg text-xs hover:bg-teal-700 transition">
+          <!-- Período personalizado -->
+          <div class="flex items-center gap-1.5">
+            <input v-model="filtros.dataInicio" type="date" class="rounded border-slate-300 text-sm tabular-nums py-1.5" />
+            <span class="text-sm text-slate-600">até</span>
+            <input v-model="filtros.dataFim" type="date" class="rounded border-slate-300 text-sm tabular-nums py-1.5" />
+            <button @click="filtrarCustomizado" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors">
               Filtrar
             </button>
           </div>
 
-          <!-- Ação de Impressão -->
-          <button @click="imprimirRelatorio" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-4 py-2 rounded-xl text-xs uppercase tracking-wider transition shadow-sm flex items-center gap-1.5">
-            🖨️ Imprimir Fechamento (A4)
+          <!-- Impressão -->
+          <button @click="imprimirRelatorio" class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-1.5 rounded transition-colors">
+            Imprimir fechamento
           </button>
         </div>
       </div>
 
-      <!-- CARDS DE RESUMO DO PERÍODO -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 no-print">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-          <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Total Vendido (Líquido)</span>
-          <p class="text-2xl font-black text-slate-950 font-mono">{{ formatarMoeda(totais.totalVendidoLiquido) }}</p>
-          <p class="text-[10px] text-slate-400 font-mono">{{ totais.qtdOS }} Ordens de Serviço emitidas</p>
+      <!-- Resumo do período -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-px bg-slate-200 border border-slate-200 rounded-md overflow-hidden no-print">
+        <div class="bg-white p-4 space-y-1">
+          <span class="text-xs text-slate-600">Total vendido (líquido)</span>
+          <p class="text-2xl font-semibold text-slate-900 tabular-nums">{{ formatarMoeda(totais.totalVendidoLiquido) }}</p>
+          <p class="text-xs text-slate-500 tabular-nums">{{ totais.qtdOS }} ordens de serviço emitidas</p>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-emerald-200 bg-emerald-50/20 shadow-sm space-y-1">
-          <span class="text-[10px] font-bold uppercase text-emerald-800 tracking-wider">Total Recebido no Caixa</span>
-          <p class="text-2xl font-black text-emerald-700 font-mono">{{ formatarMoeda(totais.totalRecebidoCaixa) }}</p>
-          <p class="text-[10px] text-emerald-600 font-mono">Entradas: {{ formatarMoeda(totais.totalEntradasRecebidas) }} | Retiradas: {{ formatarMoeda(totais.totalRetiradasRecebidas) }}</p>
+        <div class="bg-white p-4 space-y-1">
+          <span class="text-xs text-slate-600">Recebido no caixa</span>
+          <p class="text-2xl font-semibold text-slate-900 tabular-nums">{{ formatarMoeda(totais.totalRecebidoCaixa) }}</p>
+          <p class="text-xs text-slate-500 tabular-nums">Entradas: {{ formatarMoeda(totais.totalEntradasRecebidas) }} · Retiradas: {{ formatarMoeda(totais.totalRetiradasRecebidas) }}</p>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-rose-200 bg-rose-50/20 shadow-sm space-y-1">
-          <span class="text-[10px] font-bold uppercase text-rose-800 tracking-wider">Saldo Pendente (A Receber)</span>
-          <p class="text-2xl font-black text-rose-700 font-mono">{{ formatarMoeda(totais.totalAReceberRestante) }}</p>
-          <p class="text-[10px] text-rose-600 font-mono">A ser quitado na retirada dos óculos</p>
+        <div class="bg-white p-4 space-y-1">
+          <span class="text-xs text-slate-600">Saldo a receber</span>
+          <p class="text-2xl font-semibold text-amber-700 tabular-nums">{{ formatarMoeda(totais.totalAReceberRestante) }}</p>
+          <p class="text-xs text-slate-500">A ser quitado na retirada dos óculos</p>
         </div>
 
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-          <span class="text-[10px] font-bold uppercase text-slate-400 tracking-wider">Ticket Médio / Descontos</span>
-          <p class="text-2xl font-black text-teal-700 font-mono">{{ formatarMoeda(totais.ticketMedio) }}</p>
-          <p class="text-[10px] text-amber-700 font-mono font-bold">Total Descontos Concedidos: {{ formatarMoeda(totais.totalDescontosReais) }}</p>
+        <div class="bg-white p-4 space-y-1">
+          <span class="text-xs text-slate-600">Ticket médio</span>
+          <p class="text-2xl font-semibold text-slate-900 tabular-nums">{{ formatarMoeda(totais.ticketMedio) }}</p>
+          <p class="text-xs text-slate-500 tabular-nums">Descontos concedidos: {{ formatarMoeda(totais.totalDescontosReais) }}</p>
         </div>
       </div>
 
-      <!-- PAINEL DE CONFERÊNCIA DE CAIXA -->
-      <div class="bg-slate-900 text-white p-4 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs no-print">
+      <!-- Conferência do caixa -->
+      <div class="bg-white border border-slate-200 p-4 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-sm no-print">
         <div class="flex items-center gap-3">
-          <span class="text-lg">🛡️</span>
           <div>
-            <p class="font-bold">Status da Conferência do Gerente</p>
-            <p class="text-[11px] text-slate-400">Verificação auditada de cada lançamento contra o extrato bancário/gaveta</p>
+            <p class="font-medium text-slate-900">Conferência do caixa</p>
+            <p class="text-xs text-slate-600">Cada lançamento conferido contra o extrato bancário ou a gaveta</p>
           </div>
         </div>
-        <div class="flex items-center gap-4 text-center">
-          <div class="bg-emerald-500/20 px-3 py-1.5 rounded-xl border border-emerald-500/30">
-            <span class="text-[10px] text-emerald-400 block uppercase font-bold">Conferido</span>
-            <b class="text-emerald-300 text-sm">{{ formatarMoeda(totais.totalConferido) }}</b>
+        <div class="flex items-center gap-6 text-right">
+          <div>
+            <span class="text-xs text-slate-600 block">Conferido</span>
+            <b class="font-semibold text-emerald-700 tabular-nums">{{ formatarMoeda(totais.totalConferido) }}</b>
           </div>
-          <div class="bg-amber-500/20 px-3 py-1.5 rounded-xl border border-amber-500/30">
-            <span class="text-[10px] text-amber-400 block uppercase font-bold">Pendente Conferência</span>
-            <b class="text-amber-300 text-sm">{{ formatarMoeda(totais.totalPendenteConferencia) }}</b>
+          <div>
+            <span class="text-xs text-slate-600 block">Aguardando conferência</span>
+            <b class="font-semibold text-amber-700 tabular-nums">{{ formatarMoeda(totais.totalPendenteConferencia) }}</b>
           </div>
         </div>
       </div>
 
-      <!-- DETALHAMENTOS DAS QUEBRAS -->
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 no-print">
-        
-        <!-- Quebra por Forma de Pagamento -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <h3 class="text-xs font-black text-slate-900 uppercase font-mono tracking-wider border-b pb-2">💳 Por Forma de Pagamento</h3>
-          <div class="space-y-2">
-            <div v-for="forma in resumoFormas" :key="forma.forma" class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+      <!-- Detalhamentos -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5 no-print">
+
+        <!-- Por forma de pagamento -->
+        <div class="bg-white rounded-md border border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900 px-4 py-3 border-b border-slate-200">Por forma de pagamento</h2>
+          <div class="divide-y divide-slate-100">
+            <div v-for="forma in resumoFormas" :key="forma.forma" class="flex items-center justify-between text-sm px-4 py-2">
               <div>
-                <b class="text-slate-800 font-mono">{{ forma.forma }}</b>
-                <span class="text-[10px] text-slate-400 block">{{ forma.qtdVendas }} operação(ões)</span>
+                <b class="font-medium text-slate-800">{{ forma.forma }}</b>
+                <span class="text-xs text-slate-600 block tabular-nums">{{ forma.qtdVendas }} operação(ões)</span>
               </div>
-              <b class="font-mono text-teal-700 text-sm">{{ formatarMoeda(forma.total) }}</b>
+              <b class="tabular-nums font-semibold text-slate-900">{{ formatarMoeda(forma.total) }}</b>
             </div>
           </div>
         </div>
 
-        <!-- Quebra por Tipo de Venda -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <h3 class="text-xs font-black text-slate-900 uppercase font-mono tracking-wider border-b pb-2">📦 Por Tipo de Venda</h3>
-          <div class="space-y-2">
-            <div v-for="tipo in resumoTipos" :key="tipo.tipo" class="flex items-center justify-between text-xs p-2 rounded-xl bg-slate-50 border border-slate-100">
+        <!-- Por tipo de venda -->
+        <div class="bg-white rounded-md border border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900 px-4 py-3 border-b border-slate-200">Por tipo de venda</h2>
+          <div class="divide-y divide-slate-100">
+            <div v-for="tipo in resumoTipos" :key="tipo.tipo" class="flex items-center justify-between text-sm px-4 py-2">
               <div>
-                <b class="text-slate-800">{{ tipo.tipo }}</b>
-                <span class="text-[10px] text-slate-400 block">{{ tipo.qtd }} OS(s)</span>
+                <b class="font-medium text-slate-800">{{ tipo.tipo }}</b>
+                <span class="text-xs text-slate-600 block tabular-nums">{{ tipo.qtd }} OS</span>
               </div>
-              <b class="font-mono text-slate-900 text-sm">{{ formatarMoeda(tipo.total) }}</b>
+              <b class="tabular-nums font-semibold text-slate-900">{{ formatarMoeda(tipo.total) }}</b>
             </div>
           </div>
         </div>
 
-        <!-- Quebra por Vendedora -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-          <h3 class="text-xs font-black text-slate-900 uppercase font-mono tracking-wider border-b pb-2">👩‍💼 Por Vendedora</h3>
-          <div class="space-y-2">
-            <div v-for="vendedor in resumoVendedoresList" :key="vendedor.vendedorNome" class="p-2 rounded-xl bg-slate-50 border border-slate-100 text-xs space-y-1">
+        <!-- Por vendedora -->
+        <div class="bg-white rounded-md border border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900 px-4 py-3 border-b border-slate-200">Por vendedora</h2>
+          <div class="divide-y divide-slate-100">
+            <div v-for="vendedor in resumoVendedoresList" :key="vendedor.vendedorNome" class="px-4 py-2 text-sm space-y-0.5">
               <div class="flex justify-between items-center">
-                <b class="text-slate-900">{{ vendedor.vendedorNome }}</b>
-                <span class="text-[10px] text-slate-500 font-mono font-bold">{{ vendedor.qtdOS }} OS(s)</span>
+                <b class="font-medium text-slate-900">{{ vendedor.vendedorNome }}</b>
+                <span class="text-xs text-slate-600 tabular-nums">{{ vendedor.qtdOS }} OS</span>
               </div>
-              <div class="flex justify-between text-[11px] font-mono text-slate-600">
-                <span>Vendido: <b>{{ formatarMoeda(vendedor.totalVendido) }}</b></span>
-                <span class="text-teal-700">Comissão: <b>{{ formatarMoeda(vendedor.comissaoGerada) }}</b></span>
+              <div class="flex justify-between text-xs tabular-nums text-slate-600">
+                <span>Vendido: <b class="font-medium text-slate-800">{{ formatarMoeda(vendedor.totalVendido) }}</b></span>
+                <span>Comissão: <b class="font-medium text-slate-800">{{ formatarMoeda(vendedor.comissaoGerada) }}</b></span>
               </div>
             </div>
           </div>
@@ -164,49 +165,49 @@
 
       </div>
 
-      <!-- TABELA DE VENDAS E AUDITORIA DE CONFERÊNCIA -->
-      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4 no-print">
-        <h3 class="text-xs font-black text-slate-900 uppercase font-mono tracking-wider">
-          📋 Relação de Vendas do Período para Conferência
-        </h3>
+      <!-- Vendas do período para conferência -->
+      <div class="bg-white rounded-md border border-slate-200 no-print">
+        <h2 class="text-base font-semibold text-slate-900 px-4 py-3 border-b border-slate-200">
+          Vendas do período
+        </h2>
 
-        <div v-if="vendasList.length === 0" class="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
-          Nenhuma Ordem de Serviço registrada no período selecionado.
+        <div v-if="vendasList.length === 0" class="text-center py-8 text-slate-500 text-sm">
+          Nenhuma ordem de serviço registrada no período selecionado.
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="border-b border-slate-200 text-slate-400 font-bold uppercase tracking-wider">
-                <th class="pb-3">OS / Data</th>
-                <th class="pb-3">Cliente</th>
-                <th class="pb-3">Vendedora</th>
-                <th class="pb-3 text-right">Bruto</th>
-                <th class="pb-3 text-right">Desconto</th>
-                <th class="pb-3 text-right">Líquido</th>
-                <th class="pb-3 text-center">Forma Pag.</th>
-                <th class="pb-3 text-center">Conferência</th>
+              <tr class="border-b border-slate-200 text-xs text-slate-600">
+                <th class="py-2 px-3 font-medium">OS / data</th>
+                <th class="py-2 px-3 font-medium">Cliente</th>
+                <th class="py-2 px-3 font-medium">Vendedora</th>
+                <th class="py-2 px-3 font-medium text-right">Bruto</th>
+                <th class="py-2 px-3 font-medium text-right">Desconto</th>
+                <th class="py-2 px-3 font-medium text-right">Líquido</th>
+                <th class="py-2 px-3 font-medium text-center">Forma de pag.</th>
+                <th class="py-2 px-3 font-medium text-center">Conferência</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="item in vendasList" :key="item.id" class="border-b border-slate-100 hover:bg-slate-50/80 transition">
-                <td class="py-3 font-mono">
-                  <b>{{ item.numeroOS }}</b>
-                  <span class="block text-[10px] text-slate-400">{{ formatarData(item.dataEntrada) }}</span>
+            <tbody class="divide-y divide-slate-100">
+              <tr v-for="item in vendasList" :key="item.id" class="hover:bg-slate-50">
+                <td class="py-2 px-3 tabular-nums">
+                  <b class="font-medium text-slate-900">{{ item.numeroOS }}</b>
+                  <span class="block text-xs text-slate-600">{{ formatarData(item.dataEntrada) }}</span>
                 </td>
-                <td class="py-3 font-semibold text-slate-800">{{ item.clienteNome }}</td>
-                <td class="py-3 text-slate-600">{{ item.vendedorNome }}</td>
-                <td class="py-3 text-right font-mono text-slate-600">{{ formatarMoeda(item.valorBruto) }}</td>
-                <td class="py-3 text-right font-mono text-amber-700">{{ formatarMoeda(item.descontoReais) }}</td>
-                <td class="py-3 text-right font-mono font-black text-slate-900">{{ formatarMoeda(item.valorLiquido) }}</td>
-                <td class="py-3 text-center font-mono font-bold text-slate-700">{{ item.formaPagamento }}</td>
-                <td class="py-3 text-center">
-                  <button 
-                    @click="alternarConferencia(item.id)" 
-                    :class="item.pagamentoConferido ? 'bg-emerald-100 text-emerald-800 border-emerald-300' : 'bg-slate-100 text-slate-600 hover:bg-amber-100 hover:text-amber-900 border-slate-200'"
-                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold border transition shadow-sm"
+                <td class="py-2 px-3 text-slate-800">{{ item.clienteNome }}</td>
+                <td class="py-2 px-3 text-slate-700">{{ item.vendedorNome }}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-slate-700">{{ formatarMoeda(item.valorBruto) }}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-slate-700">{{ formatarMoeda(item.descontoReais) }}</td>
+                <td class="py-2 px-3 text-right tabular-nums font-medium text-slate-900">{{ formatarMoeda(item.valorLiquido) }}</td>
+                <td class="py-2 px-3 text-center text-slate-700">{{ item.formaPagamento }}</td>
+                <td class="py-2 px-3 text-center">
+                  <button
+                    @click="alternarConferencia(item.id)"
+                    :class="item.pagamentoConferido ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-white text-slate-700 hover:bg-slate-50 border-slate-300'"
+                    class="px-2 py-0.5 rounded text-xs font-medium border transition-colors"
                   >
-                    {{ item.pagamentoConferido ? '✓ Conferido' : '⏳ Conferir' }}
+                    {{ item.pagamentoConferido ? '✓ Conferido' : 'Conferir' }}
                   </button>
                 </td>
               </tr>
@@ -215,91 +216,93 @@
         </div>
       </div>
 
-      <!-- SEÇÃO SEPARADA: ORDENS DE SERVIÇO CANCELADAS -->
-      <div v-if="canceladasList.length > 0" class="bg-rose-50/50 p-6 rounded-2xl border border-rose-200 space-y-3 no-print">
-        <h3 class="text-xs font-black text-rose-900 uppercase font-mono tracking-wider flex items-center gap-1.5">
-          <span>🚫 Ordens de Serviço Canceladas no Período (Auditoria)</span>
-        </h3>
-        <p class="text-[11px] text-rose-700">Estes lançamentos foram desconsiderados do faturamento líquido, porém mantidos para controle da gerência.</p>
-        
+      <!-- Ordens de serviço canceladas -->
+      <div v-if="canceladasList.length > 0" class="bg-white rounded-md border border-slate-200 no-print">
+        <div class="px-4 py-3 border-b border-slate-200">
+          <h2 class="text-base font-semibold text-slate-900">
+            <span>OS canceladas no período</span>
+          </h2>
+          <p class="text-xs text-slate-600">Não entram no faturamento líquido; ficam listadas para controle da gerência.</p>
+        </div>
+
         <div class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="border-b border-rose-200 text-rose-800 font-bold uppercase tracking-wider">
-                <th class="pb-2">OS</th>
-                <th class="pb-2">Data Emissão</th>
-                <th class="pb-2">Cliente</th>
-                <th class="pb-2">Vendedora</th>
-                <th class="pb-2 text-right">Valor Cancelado</th>
+              <tr class="border-b border-slate-200 text-xs text-slate-600">
+                <th class="py-2 px-3 font-medium">OS</th>
+                <th class="py-2 px-3 font-medium">Data de emissão</th>
+                <th class="py-2 px-3 font-medium">Cliente</th>
+                <th class="py-2 px-3 font-medium">Vendedora</th>
+                <th class="py-2 px-3 font-medium text-right">Valor cancelado</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="c in canceladasList" :key="c.id" class="border-b border-rose-100 text-slate-700">
-                <td class="py-2 font-mono font-bold text-rose-900">{{ c.numeroOS }}</td>
-                <td class="py-2 font-mono">{{ formatarData(c.dataEntrada) }}</td>
-                <td class="py-2">{{ c.clienteNome }}</td>
-                <td class="py-2">{{ c.vendedorNome }}</td>
-                <td class="py-2 text-right font-mono font-bold text-rose-800">{{ formatarMoeda(c.valorTotalLiquido) }}</td>
+            <tbody class="divide-y divide-slate-100">
+              <tr v-for="c in canceladasList" :key="c.id" class="text-slate-700">
+                <td class="py-2 px-3 tabular-nums font-medium text-slate-900">{{ c.numeroOS }}</td>
+                <td class="py-2 px-3 tabular-nums">{{ formatarData(c.dataEntrada) }}</td>
+                <td class="py-2 px-3">{{ c.clienteNome }}</td>
+                <td class="py-2 px-3">{{ c.vendedorNome }}</td>
+                <td class="py-2 px-3 text-right tabular-nums text-red-700">{{ formatarMoeda(c.valorTotalLiquido) }}</td>
               </tr>
             </tbody>
           </table>
         </div>
       </div>
 
-      <!-- RELATÓRIO IMPRESSO COMPACTO (MODELO A4) -->
+      <!-- Relatório impresso (A4) -->
       <div class="only-print p-8 space-y-6 text-slate-900 font-sans">
-        <div class="border-b-2 border-slate-950 pb-4 flex justify-between items-end">
+        <div class="border-b-2 border-slate-900 pb-4 flex justify-between items-end">
           <div>
-            <h1 class="text-2xl font-black uppercase tracking-wider">RETSYS ÓTICA</h1>
-            <p class="text-sm font-bold uppercase text-slate-600">Relatório de Fechamento do Gerente</p>
+            <h1 class="text-xl font-semibold">RETSYS</h1>
+            <p class="text-sm font-medium text-slate-700">Fechamento de caixa</p>
           </div>
-          <div class="text-right text-xs font-mono">
+          <div class="text-right text-xs tabular-nums">
             <p><b>Período:</b> {{ formatarDataBR(filtros.dataInicio) }} até {{ formatarDataBR(filtros.dataFim) }}</p>
             <p><b>Emissão:</b> {{ new Date().toLocaleString('pt-BR') }}</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-4 gap-4 p-4 bg-slate-100 rounded-xl font-mono text-xs">
-          <div><span class="block text-[10px] text-slate-500">TOTAL VENDIDO:</span><b>{{ formatarMoeda(totais.totalVendidoLiquido) }}</b></div>
-          <div><span class="block text-[10px] text-slate-500">TOTAL RECEBIDO:</span><b>{{ formatarMoeda(totais.totalRecebidoCaixa) }}</b></div>
-          <div><span class="block text-[10px] text-slate-500">A RECEBER:</span><b>{{ formatarMoeda(totais.totalAReceberRestante) }}</b></div>
-          <div><span class="block text-[10px] text-slate-500">CONFERIDO:</span><b>{{ formatarMoeda(totais.totalConferido) }}</b></div>
+        <div class="grid grid-cols-4 gap-4 p-4 border border-slate-300 rounded tabular-nums text-sm">
+          <div><span class="block text-xs text-slate-600">Total vendido</span><b>{{ formatarMoeda(totais.totalVendidoLiquido) }}</b></div>
+          <div><span class="block text-xs text-slate-600">Total recebido</span><b>{{ formatarMoeda(totais.totalRecebidoCaixa) }}</b></div>
+          <div><span class="block text-xs text-slate-600">A receber</span><b>{{ formatarMoeda(totais.totalAReceberRestante) }}</b></div>
+          <div><span class="block text-xs text-slate-600">Conferido</span><b>{{ formatarMoeda(totais.totalConferido) }}</b></div>
         </div>
 
         <div class="space-y-2">
-          <h3 class="text-xs font-bold uppercase border-b pb-1">Vendas Registradas no Período</h3>
-          <table class="w-full text-left text-[11px] font-mono border-collapse">
+          <h3 class="text-sm font-semibold border-b pb-1">Vendas do período</h3>
+          <table class="w-full text-left text-xs tabular-nums border-collapse">
             <thead>
-              <tr class="border-b text-slate-500">
-                <th class="pb-1">OS</th>
-                <th class="pb-1">Data</th>
-                <th class="pb-1">Cliente</th>
-                <th class="pb-1">Vendedora</th>
-                <th class="pb-1 text-right">Líquido</th>
-                <th class="pb-1 text-center">Forma</th>
-                <th class="pb-1 text-center">Conferido</th>
+              <tr class="border-b text-slate-600">
+                <th class="pb-1 font-medium">OS</th>
+                <th class="pb-1 font-medium">Data</th>
+                <th class="pb-1 font-medium">Cliente</th>
+                <th class="pb-1 font-medium">Vendedora</th>
+                <th class="pb-1 font-medium text-right">Líquido</th>
+                <th class="pb-1 font-medium text-center">Forma</th>
+                <th class="pb-1 font-medium text-center">Conferido</th>
               </tr>
             </thead>
             <tbody>
               <tr v-for="item in vendasList" :key="item.id" class="border-b border-slate-200">
-                <td class="py-1.5 font-bold">{{ item.numeroOS }}</td>
+                <td class="py-1.5 font-medium">{{ item.numeroOS }}</td>
                 <td class="py-1.5">{{ formatarData(item.dataEntrada) }}</td>
                 <td class="py-1.5 truncate max-w-[150px]">{{ item.clienteNome }}</td>
                 <td class="py-1.5">{{ item.vendedorNome }}</td>
-                <td class="py-1.5 text-right font-bold">{{ formatarMoeda(item.valorLiquido) }}</td>
+                <td class="py-1.5 text-right font-medium">{{ formatarMoeda(item.valorLiquido) }}</td>
                 <td class="py-1.5 text-center">{{ item.formaPagamento }}</td>
-                <td class="py-1.5 text-center">{{ item.pagamentoConferido ? 'SIM' : 'NÃO' }}</td>
+                <td class="py-1.5 text-center">{{ item.pagamentoConferido ? 'Sim' : 'Não' }}</td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="pt-16 grid grid-cols-2 gap-12 text-center text-xs font-mono">
-          <div class="border-t border-slate-950 pt-2">
-            Assinatura do Gerente
+        <div class="pt-16 grid grid-cols-2 gap-12 text-center text-xs">
+          <div class="border-t border-slate-900 pt-2">
+            Assinatura do gerente
           </div>
-          <div class="border-t border-slate-950 pt-2">
-            Visto da Administração
+          <div class="border-t border-slate-900 pt-2">
+            Visto da administração
           </div>
         </div>
       </div>
@@ -307,6 +310,7 @@
     </div>
   </AuthenticatedLayout>
 </template>
+
 
 <script setup>
 import { reactive, computed, watch } from 'vue'

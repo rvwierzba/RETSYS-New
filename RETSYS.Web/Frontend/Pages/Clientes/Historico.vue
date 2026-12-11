@@ -1,142 +1,135 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-6xl mx-auto">
 
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <span class="text-[10px] font-bold uppercase bg-slate-100 text-slate-600 px-2.5 py-1 rounded-md font-mono border">Prontuário Clínico Integrado</span>
-          <h1 class="text-2xl font-black text-slate-950 font-mono tracking-tight mt-2">
+          <p class="text-sm text-slate-600">Histórico do cliente</p>
+          <h1 class="text-xl font-semibold text-slate-900">
             {{ infoCliente.nome }}
           </h1>
-          <p class="text-xs text-slate-500 mt-1">
-            <strong>CPF:</strong> {{ infoCliente.cpf }} | <strong>WhatsApp:</strong> {{ infoCliente.telefone || 'Não informado' }} | <strong>Convênio:</strong> {{ infoCliente.convenio || 'Particular' }}
+          <p class="text-sm text-slate-600 mt-1 tabular-nums">
+            CPF: {{ infoCliente.cpf }} · WhatsApp: {{ infoCliente.telefone || 'Não informado' }} · Convênio: {{ infoCliente.convenio || 'Particular' }}
           </p>
         </div>
         
-        <div class="bg-teal-50 border border-teal-200 rounded-2xl p-4 min-w-[220px] text-center md:text-right">
-          <span class="text-[10px] font-bold text-teal-800 uppercase tracking-wider block">Faturamento Total Acumulado</span>
-          <p class="text-xl font-black text-teal-700 font-mono mt-0.5">
-            R$ {{ formatarMoeda(props.TotalGasto) }}
-          </p>
-          <span class="text-[9px] text-teal-600 block mt-0.5 leading-none mb-2">Saldo Legado + Ordens do Sistema</span>
-          <Link :href="`/clientes/${infoCliente.id}/receitas`" class="bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition inline-flex items-center gap-1 shadow-sm font-mono"><span>🩺</span> Ficha Clínica</Link>
+        <div class="flex items-end gap-4">
+          <div class="text-left md:text-right">
+            <span class="text-xs text-slate-600 block">Total comprado (ficha antiga + sistema)</span>
+            <p class="text-2xl font-semibold text-slate-900 tabular-nums">
+              R$ {{ formatarMoeda(props.TotalGasto) }}
+            </p>
+          </div>
+          <Link :href="`/clientes/${infoCliente.id}/receitas`" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors">Ficha clínica</Link>
         </div>
       </div>
 
-      <div v-if="infoCliente.dataUltimaCompra || infoCliente.valorGasto || infoCliente.numeroOsAntiga" class="bg-amber-50/40 border border-amber-200 rounded-2xl p-6 space-y-4">
-        <div class="flex items-center justify-between border-b border-amber-200/60 pb-2">
-          <div class="flex items-center gap-2 text-amber-900 font-bold font-mono text-xs uppercase">
-            <span>📝 Registro Informativo de Ficha Física Antiga (Migração CRM)</span>
-          </div>
-          <span v-if="infoCliente.numeroOsAntiga" class="text-xs font-mono font-black bg-amber-200/80 text-amber-950 px-2.5 py-0.5 rounded-lg border border-amber-300">
-            OS Legada: #{{ infoCliente.numeroOsAntiga }}
+      <div v-if="infoCliente.dataUltimaCompra || infoCliente.valorGasto || infoCliente.numeroOsAntiga" class="bg-white border border-slate-200 rounded-md p-5 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+          <h3 class="text-base font-semibold text-slate-900">Ficha antiga (papel)</h3>
+          <span v-if="infoCliente.numeroOsAntiga" class="text-sm tabular-nums text-slate-600">
+            OS antiga nº {{ infoCliente.numeroOsAntiga }}
           </span>
         </div>
         
-        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-          <div class="bg-white p-3 rounded-xl border border-amber-200/60">
-            <p class="text-slate-400 font-bold text-[10px] uppercase">Nº OS / Ficha Antiga</p>
-            <p class="font-black text-amber-900 font-mono mt-0.5">{{ infoCliente.numeroOsAntiga || 'Não inf.' }}</p>
+        <dl class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+          <div>
+            <dt class="text-xs text-slate-600">Nº da OS / ficha</dt>
+            <dd class="font-medium text-slate-900 tabular-nums">{{ infoCliente.numeroOsAntiga || 'Não informado' }}</dd>
           </div>
-          <div class="bg-white p-3 rounded-xl border border-amber-200/40">
-            <p class="text-slate-400 font-bold text-[10px] uppercase">Último Produto Adquirido</p>
-            <p class="font-bold text-slate-800 mt-0.5">{{ infoCliente.produtoAdquirido || 'Não especificado na ficha' }}</p>
+          <div>
+            <dt class="text-xs text-slate-600">Último produto</dt>
+            <dd class="font-medium text-slate-900">{{ infoCliente.produtoAdquirido || 'Não informado' }}</dd>
           </div>
-          <div class="bg-white p-3 rounded-xl border border-amber-200/60">
-            <p class="text-slate-400 font-bold uppercase text-[10px]">Gasto na Ficha Antiga</p>
-            <p class="font-black text-amber-950 font-mono mt-0.5">R$ {{ formatarMoeda(infoCliente.valorGasto) }}</p>
+          <div>
+            <dt class="text-xs text-slate-600">Valor gasto</dt>
+            <dd class="font-medium text-slate-900 tabular-nums">R$ {{ formatarMoeda(infoCliente.valorGasto) }}</dd>
           </div>
-          <div class="bg-white p-3 rounded-xl border border-amber-200/60">
-            <p class="text-slate-400 font-bold uppercase text-[10px]">Data Última Compra (Papel)</p>
-            <p class="font-bold text-slate-700 font-mono mt-0.5">{{ formatarData(infoCliente.dataUltimaCompra) }}</p>
+          <div>
+            <dt class="text-xs text-slate-600">Data da última compra</dt>
+            <dd class="font-medium text-slate-900 tabular-nums">{{ formatarData(infoCliente.dataUltimaCompra) }}</dd>
           </div>
-        </div>
+        </dl>
 
-        <div class="bg-white p-4 rounded-xl border border-amber-200/60 space-y-3">
-          <p class="font-black text-amber-950 uppercase text-[10px] tracking-wider">Último Grau Clínico Conhecido no Arquivo Morto</p>
-          <div class="grid grid-cols-2 gap-4 font-mono text-xs">
-            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
-              <p class="font-sans font-bold text-slate-400 text-[10px] uppercase mb-1">Olho Direito (OD)</p>
-              <p>Esférico: <strong class="text-slate-800">{{ infoCliente.ultimaOdEsferico?.toFixed(2) ?? '0.00' }}</strong></p>
-              <p>Cilíndrico: <strong class="text-slate-800">{{ infoCliente.ultimaOdCilindrico?.toFixed(2) ?? '0.00' }}</strong></p>
-              <p>Eixo: <strong class="text-slate-800">{{ infoCliente.ultimaOdEixo ?? '0' }}°</strong></p>
-              <p class="text-[10px] text-slate-400 font-sans mt-1">DNP OD: {{ infoCliente.ultimaDnpOd ?? 0 }}mm</p>
+        <div class="border-t border-slate-200 pt-4 space-y-2">
+          <p class="text-sm font-medium text-slate-900">Último grau registrado na ficha</p>
+          <div class="grid grid-cols-2 gap-4 tabular-nums text-sm text-slate-700">
+            <div>
+              <p class="text-xs font-medium text-slate-600 mb-1">Olho direito (OD)</p>
+              <p>Esférico: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOdEsferico?.toFixed(2) ?? '0.00' }}</span></p>
+              <p>Cilíndrico: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOdCilindrico?.toFixed(2) ?? '0.00' }}</span></p>
+              <p>Eixo: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOdEixo ?? '0' }}°</span></p>
+              <p class="text-xs text-slate-600 mt-1">DNP OD: {{ infoCliente.ultimaDnpOd ?? 0 }} mm</p>
             </div>
-            <div class="bg-slate-50/60 p-3 rounded-lg border border-slate-100">
-              <p class="font-sans font-bold text-slate-400 text-[10px] uppercase mb-1">Olho Esquerdo (OE)</p>
-              <p>Esférico: <strong class="text-slate-800">{{ infoCliente.ultimaOeEsferico?.toFixed(2) ?? '0.00' }}</strong></p>
-              <p>Cilíndrico: <strong class="text-slate-800">{{ infoCliente.ultimaOeCilindrico?.toFixed(2) ?? '0.00' }}</strong></p>
-              <p>Eixo: <strong class="text-slate-800">{{ infoCliente.ultimaOeEixo ?? '0' }}°</strong></p>
-              <p class="text-[10px] text-slate-400 font-sans mt-1">DNP OE: {{ infoCliente.ultimaDnpOe ?? 0 }}mm</p>
+            <div>
+              <p class="text-xs font-medium text-slate-600 mb-1">Olho esquerdo (OE)</p>
+              <p>Esférico: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOeEsferico?.toFixed(2) ?? '0.00' }}</span></p>
+              <p>Cilíndrico: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOeCilindrico?.toFixed(2) ?? '0.00' }}</span></p>
+              <p>Eixo: <span class="font-medium text-slate-900">{{ infoCliente.ultimaOeEixo ?? '0' }}°</span></p>
+              <p class="text-xs text-slate-600 mt-1">DNP OE: {{ infoCliente.ultimaDnpOe ?? 0 }} mm</p>
             </div>
           </div>
-          <p v-if="infoCliente.ultimaAdicao" class="text-[11px] font-bold text-slate-600 font-mono">
-            Adição da Ficha: +{{ infoCliente.ultimaAdicao.toFixed(2) }}
+          <p v-if="infoCliente.ultimaAdicao" class="text-sm text-slate-700 tabular-nums">
+            Adição: +{{ infoCliente.ultimaAdicao.toFixed(2) }}
           </p>
         </div>
       </div>
 
-      <div class="space-y-4">
-        <h3 class="text-sm font-black text-slate-950 uppercase tracking-wider font-mono">Linha do Tempo de Atendimentos no Sistema</h3>
+      <div class="space-y-3">
+        <h3 class="text-base font-semibold text-slate-900">Ordens de serviço</h3>
 
-        <div v-if="listaOsMapeada.length === 0" class="text-center py-12 bg-white rounded-2xl border border-slate-200 shadow-sm border-dashed text-slate-400 text-xs">
-          Nenhuma ordem de serviço real emitida ou faturada no balcão digital para este paciente.
+        <div v-if="listaOsMapeada.length === 0" class="text-center py-10 bg-white rounded-md border border-slate-200 text-slate-600 text-sm">
+          Nenhuma ordem de serviço emitida no sistema para este cliente.
         </div>
 
-        <div v-else class="space-y-6 relative before:absolute before:inset-0 before:left-4 md:before:left-6 before:w-0.5 before:bg-slate-200 before:block pl-10 md:pl-14">
+        <div v-else class="space-y-3">
           <div 
             v-for="os in listaOsMapeada" 
             :key="os.numeroOS" 
-            class="relative bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4"
+            class="bg-white p-5 rounded-md border border-slate-200 space-y-3"
           >
-            <span class="bg-teal-600 ring-teal-50 absolute -left-10 md:-left-14 top-6 w-4 h-4 rounded-full border-4 border-slate-50 ring-4 flex items-center justify-center"></span>
 
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 pb-3">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 border-b border-slate-200 pb-3">
               <div>
-                <span class="text-xs font-mono font-bold bg-slate-950 text-teal-400 px-2.5 py-0.5 rounded shadow-sm">
+                <span class="text-sm font-semibold text-slate-900 tabular-nums">
                   {{ os.numeroOS }}
                 </span>
-                <h3 class="text-sm font-bold text-slate-800 mt-1.5">
-                  Lente Catalográfica: {{ os.tipoLente || 'Configuração Padrão do Sistema' }}
-                </h3>
+                <p class="text-sm text-slate-700">
+                  Lente: {{ os.tipoLente || 'Não informada' }}
+                </p>
               </div>
               
               <div class="text-sm sm:text-right">
-                <p class="text-xs font-medium text-slate-400 font-mono">{{ os.dataVenda }}</p>
-                <p class="font-black text-slate-950 font-mono text-sm mt-0.5">R$ {{ formatarMoeda(os.valorTotal) }}</p>
+                <p class="text-xs text-slate-600 tabular-nums">{{ os.dataVenda }}</p>
+                <p class="font-semibold text-slate-900 tabular-nums">R$ {{ formatarMoeda(os.valorTotal) }}</p>
               </div>
             </div>
 
             <div class="space-y-2">
               <div class="flex items-center justify-between">
-                <p class="text-[10px] font-black uppercase text-slate-400 tracking-wider">Refração Registrada na OS</p>
-                <span class="text-[10px] bg-slate-100 text-slate-700 px-2 py-0.5 rounded font-bold uppercase border">
-                  Status: {{ os.status }}
+                <p class="text-xs font-medium text-slate-600">Receita registrada na OS</p>
+                <span class="text-xs bg-slate-100 text-slate-700 px-1.5 py-0.5 rounded font-medium">
+                  {{ rotuloStatus(os.status) }}
                 </span>
               </div>
               
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs font-mono">
-                <div class="bg-slate-50 p-3 rounded-xl border border-slate-150 space-y-1">
-                  <p class="font-sans font-bold text-slate-400 text-[10px] uppercase">Visão de Longe</p>
-                  <p>OD (Esf/Cil): <span class="font-bold text-slate-800">{{ os.odEsferico }} / {{ os.odCilindrico }}</span></p>
-                  <p>OE (Esf/Cil): <span class="font-bold text-slate-800">{{ os.oeEsferico }} / {{ os.oeCilindrico }}</span></p>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm tabular-nums text-slate-700">
+                <div class="space-y-0.5">
+                  <p class="text-xs font-medium text-slate-600">Longe</p>
+                  <p>OD (esf/cil): <span class="font-medium text-slate-900">{{ os.odEsferico }} / {{ os.odCilindrico }}</span></p>
+                  <p>OE (esf/cil): <span class="font-medium text-slate-900">{{ os.oeEsferico }} / {{ os.oeCilindrico }}</span></p>
                 </div>
 
-                <div class="bg-teal-50/20 p-3 rounded-xl border border-teal-100/40 space-y-1">
-                  <div class="flex justify-between items-center">
-                    <p class="font-sans font-bold text-teal-600 text-[10px] uppercase">Visão de Perto</p>
-                    <span class="text-[9px] font-bold text-teal-700 bg-teal-50 px-1 rounded">
-                      Adição: +{{ os.adicao }}
-                    </span>
-                  </div>
-                  <p>OD (Esférico): <span class="font-bold text-slate-800">{{ os.esfericoPertoDireito }}</span></p>
-                  <p>OE (Esférico): <span class="font-bold text-slate-800">{{ os.esfericoPertoEsquerdo }}</span></p>
+                <div class="space-y-0.5">
+                  <p class="text-xs font-medium text-slate-600">Perto <span class="font-normal">(adição +{{ os.adicao }})</span></p>
+                  <p>OD (esférico): <span class="font-medium text-slate-900">{{ os.esfericoPertoDireito }}</span></p>
+                  <p>OE (esférico): <span class="font-medium text-slate-900">{{ os.esfericoPertoEsquerdo }}</span></p>
                 </div>
               </div>
             </div>
 
-            <p class="text-[11px] text-slate-400 italic font-mono pt-1">
-              Especialista responsável técnico: {{ os.medico ? 'Dr(a). ' + os.medico : 'Não Informado' }}
+            <p class="text-xs text-slate-600">
+              Responsável técnico: {{ os.medico ? 'Dr(a). ' + os.medico : 'Não informado' }}
             </p>
           </div>
         </div>
@@ -147,6 +140,7 @@
 </template>
 
 <script setup>
+import { rotuloStatus } from '../../utils/status.js'
 import { computed } from 'vue'
 import { Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '../../Shared/AuthenticatedLayout.vue'

@@ -11,7 +11,7 @@ lentes (com **meio par**), CRM de recall e **WhatsApp automático**. Em produç�
 | Camada | Tecnologia |
 |---|---|
 | Backend | .NET 10 / ASP.NET Core MVC, EF Core 10 + Npgsql |
-| Frontend | Vue 3 (Composition API) + Inertia.js + Tailwind CSS, build com Vite 8 |
+| Frontend | Vue 3 (Composition API) + Inertia.js + Tailwind CSS, build com Vite 8, fonte Source Sans 3 (auto-hospedada) |
 | Banco | PostgreSQL 16 |
 | IA / OCR | Ollama (leitura de receitas) + Tesseract |
 | Pagamentos | OpenPix (PIX dinâmico, opcional) |
@@ -41,6 +41,7 @@ nginx/                  Virtual host de produção
 | [docs/whatsapp.md](docs/whatsapp.md) | Mensagens manuais e automáticas, provedores, gatilhos, fila |
 | [docs/tabela-precos-meio-par.md](docs/tabela-precos-meio-par.md) | Tabela de lentes, herança matriz→filial, meio par |
 | [docs/deploy-e-operacao.md](docs/deploy-e-operacao.md) | Deploy, checklist, cópia do banco, consultas, rollback |
+| [docs/design-system.md](docs/design-system.md) | **Guia visual** (tipografia, cores, componentes) e o que evitar |
 | [AGENTS.md](AGENTS.md) | Regras para agentes de IA trabalhando no repositório |
 
 ## Rodando localmente

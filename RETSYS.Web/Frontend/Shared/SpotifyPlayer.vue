@@ -1,170 +1,155 @@
 <template>
   <div>
-    <!-- ESTADO 1: TOTALMENTE FECHADO (Exibe apenas um mini botão discreto para reabrir) -->
-    <div v-if="fechado" class="animate-fadeIn">
+    <!-- ESTADO 1: FECHADO (botão discreto para reabrir) -->
+    <div v-if="fechado">
       <button 
         @click="reabrir" 
-        class="w-10 h-10 rounded-full bg-slate-950/90 hover:bg-slate-900 text-teal-400 border border-slate-800 shadow-xl flex items-center justify-center transition-all hover:scale-110 active:scale-95 group"
-        title="Abrir Som da Loja (Spotify)"
+        class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded shadow-sm transition-colors"
+        title="Abrir música ambiente (Spotify)"
       >
-        <span class="text-base group-hover:animate-bounce">🎵</span>
+        Música
       </button>
     </div>
 
-    <!-- ESTADO 2: MINIMIZADO (Pílula compacta e elegante) -->
+    <!-- ESTADO 2: MINIMIZADO -->
     <div 
       v-else-if="minimizado" 
-      class="bg-slate-950/95 backdrop-blur-md text-white border border-slate-800 rounded-full px-3.5 py-2 shadow-2xl flex items-center gap-2.5 transition-all duration-300 hover:border-teal-500/50 animate-fadeIn select-none"
+      class="bg-white border border-slate-300 rounded-md px-3 py-1.5 shadow-sm flex items-center gap-2 select-none"
     >
-      <span class="text-sm">🎵</span>
       
       <div class="flex items-center gap-1.5 max-w-[150px]">
         <span 
           v-if="estaConectado && musicaAtual.titulo" 
-          class="text-xs font-bold text-teal-300 truncate"
+          class="text-xs font-medium text-slate-900 truncate"
           :title="`${musicaAtual.titulo} - ${musicaAtual.artista}`"
         >
           {{ musicaAtual.titulo }}
         </span>
-        <span v-else class="text-xs font-medium text-slate-300">
-          {{ estaConectado ? 'Spotify Pronto' : 'Spotify Desativado' }}
+        <span v-else class="text-xs text-slate-600">
+          {{ estaConectado ? 'Spotify conectado' : 'Spotify desconectado' }}
         </span>
       </div>
 
-      <!-- Play / Pause rápido no modo minimizado -->
+      <!-- Tocar / pausar -->
       <button 
         v-if="estaConectado"
         @click.stop="alternarPlayPause" 
-        class="text-xs p-1 hover:text-teal-400 transition"
+        class="text-xs text-marca-700 hover:underline px-1"
         :title="musicaAtual.tocando ? 'Pausar' : 'Tocar'"
       >
-        {{ musicaAtual.tocando ? '⏸️' : '▶️' }}
+        {{ musicaAtual.tocando ? 'Pausar' : 'Tocar' }}
       </button>
 
-      <!-- Botão Expandir -->
+      <!-- Expandir -->
       <button 
         @click.stop="expandir" 
-        class="text-xs text-slate-400 hover:text-teal-300 p-1 rounded-full hover:bg-slate-800 transition"
-        title="Expandir Player"
+        class="text-xs text-slate-600 hover:text-slate-900 px-1"
+        title="Expandir player"
       >
         ▲
       </button>
 
-      <!-- Botão Fechar -->
+      <!-- Fechar -->
       <button 
         @click.stop="fechar" 
-        class="text-xs text-slate-400 hover:text-red-400 p-1 rounded-full hover:bg-slate-800 transition"
-        title="Fechar Balão"
+        class="text-sm text-slate-500 hover:text-slate-900 px-1 leading-none"
+        title="Fechar"
       >
-        ✕
+        ×
       </button>
     </div>
 
-    <!-- ESTADO 3: EXPANDIDO / COMPLETO -->
+    <!-- ESTADO 3: EXPANDIDO -->
     <div 
       v-else 
-      class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xl max-w-sm w-full transition-all duration-300 animate-fadeIn select-none"
+      class="bg-white border border-slate-200 rounded-md p-3 shadow-lg max-w-sm w-full select-none"
     >
-      <!-- Barra de Controle Superior do Balão (Minimizar & Fechar) -->
-      <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-100">
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs">🎵</span>
-          <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400">Som da Loja</span>
-        </div>
+      <div class="flex items-center justify-between pb-2 mb-3 border-b border-slate-200">
+        <span class="text-xs font-medium text-slate-600">Música ambiente</span>
         
         <div class="flex items-center gap-1">
-          <!-- Botão Minimizar -->
           <button 
             @click="minimizar" 
-            class="w-5 h-5 rounded-md flex items-center justify-center text-slate-400 hover:text-slate-800 hover:bg-slate-100 transition text-xs font-bold"
-            title="Minimizar Balão"
+            class="w-6 h-6 rounded flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors text-xs"
+            title="Minimizar"
           >
             —
           </button>
           
-          <!-- Botão Fechar -->
           <button 
             @click="fechar" 
-            class="w-5 h-5 rounded-md flex items-center justify-center text-slate-400 hover:text-red-600 hover:bg-red-50 transition text-xs font-bold"
-            title="Fechar Balão"
+            class="w-6 h-6 rounded flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors text-sm"
+            title="Fechar"
           >
-            ✕
+            ×
           </button>
         </div>
       </div>
       
-      <!-- Conteúdo Quando Desconectado -->
+      <!-- Desconectado -->
       <div v-if="!estaConectado" class="flex items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <span class="text-xl">🎵</span>
-          <div>
-            <h4 class="text-xs font-bold text-slate-800">Som da Loja Desativado</h4>
-            <p class="text-[10px] text-slate-400 leading-tight">Conecte uma conta Spotify Premium nas configurações.</p>
-          </div>
+        <div>
+          <h4 class="text-sm font-medium text-slate-900">Spotify desconectado</h4>
+          <p class="text-xs text-slate-600">Conecte uma conta Spotify Premium nas configurações.</p>
         </div>
         <Link 
           v-if="eAdmin"
           href="/configuracoes" 
-          class="text-[10px] font-bold text-teal-600 bg-teal-50 hover:bg-teal-100 border border-teal-100 px-2.5 py-1.5 rounded-lg transition shrink-0 uppercase tracking-wider"
+          class="text-sm text-marca-700 hover:underline shrink-0"
         >
           Conectar
         </Link>
       </div>
 
-      <!-- Conteúdo Quando Conectado -->
+      <!-- Conectado -->
       <div v-else class="space-y-3">
         
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center relative group">
+          <div class="w-12 h-12 rounded bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
             <img 
               v-if="musicaAtual.capaUrl" 
               :src="musicaAtual.capaUrl" 
-              alt="Capa do Álbum" 
+              alt="Capa do álbum" 
               class="w-full h-full object-cover" 
             />
-            <span v-else class="text-lg">📻</span>
           </div>
           
           <div class="overflow-hidden flex-1">
-            <p class="text-xs font-bold text-slate-800 truncate" :title="musicaAtual.titulo">
-              {{ musicaAtual.titulo || (playerLocalPronto ? 'Som da Ótica Conectado' : 'Nenhuma faixa tocando') }}
+            <p class="text-sm font-medium text-slate-900 truncate" :title="musicaAtual.titulo">
+              {{ musicaAtual.titulo || (playerLocalPronto ? 'Spotify conectado' : 'Nenhuma faixa tocando') }}
             </p>
-            <p class="text-[10px] text-slate-400 truncate">
-              {{ musicaAtual.artista || (playerLocalPronto ? 'Pronto para tocar nesta aba' : 'Abra o Spotify para sintonizar') }}
+            <p class="text-xs text-slate-600 truncate">
+              {{ musicaAtual.artista || (playerLocalPronto ? 'Pronto para tocar nesta aba' : 'Abra o Spotify para começar') }}
             </p>
           </div>
 
           <span 
-            class="w-2 h-2 rounded-full shrink-0 transition-colors"
-            :class="playerLocalPronto ? 'bg-emerald-500 animate-pulse' : 'bg-amber-400'"
-            :title="playerLocalPronto ? 'Reprodutor de Áudio Ativo no Navegador' : 'Conectando Reprodutor Local...'"
+            class="w-2 h-2 rounded-full shrink-0"
+            :class="playerLocalPronto ? 'bg-emerald-500' : 'bg-amber-400'"
+            :title="playerLocalPronto ? 'Player ativo neste navegador' : 'Conectando o player...'"
           ></span>
         </div>
 
-        <div class="flex items-center justify-center gap-4 bg-slate-50 py-1.5 px-3 rounded-xl border border-slate-100">
+        <div class="flex items-center justify-center gap-2 border-t border-slate-200 pt-3">
           <button 
             @click="controlarMidia('anterior')" 
-            class="text-slate-500 hover:text-slate-800 transition active:scale-90 text-sm font-bold"
-            title="Música Anterior"
-          >
-            ⏮️
-          </button>
+            class="text-sm text-slate-700 hover:bg-slate-100 px-2 py-1 rounded transition-colors"
+            title="Música anterior"
+          >Anterior</button>
           
           <button 
             @click="alternarPlayPause" 
-            class="w-8 h-8 rounded-full bg-slate-950 hover:bg-slate-800 text-white flex items-center justify-center transition active:scale-90 text-xs shadow-sm"
+            class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-1.5 rounded transition-colors"
             :title="musicaAtual.tocando ? 'Pausar' : 'Tocar'"
           >
-            {{ musicaAtual.tocando ? '⏸️' : '▶️' }}
+            {{ musicaAtual.tocando ? 'Pausar' : 'Tocar' }}
           </button>
           
           <button 
             @click="controlarMidia('proxima')" 
-            class="text-slate-500 hover:text-slate-800 transition active:scale-90 text-sm font-bold"
-            title="Próxima Música"
-          >
-            ⏭️
-          </button>
+            class="text-sm text-slate-700 hover:bg-slate-100 px-2 py-1 rounded transition-colors"
+            title="Próxima música"
+          >Próxima</button>
         </div>
 
       </div>

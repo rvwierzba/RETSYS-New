@@ -1,80 +1,80 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-3xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-3xl mx-auto">
       
       <div>
-        <h1 class="text-2xl font-black text-slate-950">Minha Conta</h1>
-        <p class="text-sm text-slate-500">Gerencie suas informações de acesso, altere sua senha e atualize sua foto de perfil.</p>
+        <h1 class="text-xl font-semibold text-slate-900">Minha conta</h1>
+        <p class="text-sm text-slate-600">Nome, foto e senha de acesso.</p>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <form @submit.prevent="atualizarPerfil" class="p-6 space-y-6">
+      <div class="bg-white rounded-md border border-slate-200">
+        <form @submit.prevent="atualizarPerfil" class="p-5 space-y-5">
           
-          <div class="flex flex-col sm:flex-row items-center gap-6 bg-slate-50 p-4 rounded-xl border border-slate-100">
-            <div class="relative w-24 h-24 rounded-full border-4 border-teal-500 overflow-hidden bg-slate-200 shrink-0 flex items-center justify-center">
+          <div class="flex flex-col sm:flex-row items-center gap-5">
+            <div class="relative w-20 h-20 rounded-full border border-slate-200 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
               <img 
                 v-if="urlPreview || form.FotoAntiga" 
                 :src="urlPreview || form.FotoAntiga" 
-                alt="Avatar" 
+                alt="Foto do usuário" 
                 class="w-full h-full object-cover" 
               />
-              <span v-else class="text-2xl font-black text-teal-600 uppercase">
+              <span v-else class="text-xl font-semibold text-slate-600">
                 {{ form.Nome?.substring(0, 2) }}
               </span>
             </div>
 
             <div class="space-y-2 text-center sm:text-left">
-              <h4 class="text-sm font-bold text-slate-800">Foto de Identificação</h4>
-              <p class="text-xs text-slate-400 leading-tight">Carregue uma imagem clara. Ela aparecerá no topo do terminal e nos relatórios de desempenho.</p>
+              <h4 class="text-sm font-semibold text-slate-900">Foto</h4>
+              <p class="text-xs text-slate-600">Aparece no topo do sistema e nos relatórios.</p>
               
-              <div class="flex items-center justify-center sm:justify-start gap-2 pt-1">
+              <div class="flex items-center justify-center sm:justify-start gap-2">
                 <input type="file" id="uploadFoto" accept="image/*" @change="processarFoto" class="hidden" />
-                <label for="uploadFoto" class="bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition cursor-pointer select-none active:scale-95">
-                  Selecionar Nova Foto
+                <label for="uploadFoto" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors cursor-pointer select-none">
+                  Escolher foto
                 </label>
-                <button v-if="urlPreview" type="button" @click="cancelarNovaFoto" class="text-xs font-semibold text-red-600 hover:underline px-2 py-1">
+                <button v-if="urlPreview" type="button" @click="cancelarNovaFoto" class="text-sm text-red-700 hover:underline px-2 py-1">
                   Cancelar
                 </button>
               </div>
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-slate-200 pt-5">
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Nome Completo *</label>
-              <input v-model="form.Nome" type="text" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input v-model="form.Nome" type="text" class="w-full rounded text-sm" required />
             </div>
 
             <div>
-              <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">E-mail de Acesso (Login)</label>
-              <input :value="form.Email" type="email" class="w-full rounded-xl border-slate-200 text-sm bg-slate-50 text-slate-400 cursor-not-allowed font-mono" readonly />
+              <label class="block text-xs font-medium text-slate-600 mb-1">E-mail de acesso</label>
+              <input :value="form.Email" type="email" class="w-full rounded text-sm bg-slate-100 text-slate-500 cursor-not-allowed" readonly />
             </div>
           </div>
 
-          <div class="border-t border-slate-100 pt-4 space-y-4">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-teal-600">Alterar Senha de Acesso</h3>
-            <p class="text-[11px] text-slate-400 leading-tight">Preencha os campos abaixo apenas se desejar modificar sua senha atual. Caso contrário, deixe em branco.</p>
+          <div class="border-t border-slate-200 pt-5 space-y-3">
+            <h3 class="text-base font-semibold text-slate-900">Alterar senha</h3>
+            <p class="text-xs text-slate-600">Preencha só se quiser trocar a senha atual.</p>
             
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Nova Senha</label>
-                <input v-model="form.NovaSenha" type="password" placeholder="Mínimo 6 caracteres" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500 font-mono" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Nova senha</label>
+                <input v-model="form.NovaSenha" type="password" placeholder="Mínimo 6 caracteres" class="w-full rounded text-sm" />
               </div>
               <div>
-                <label class="block text-[11px] font-bold uppercase text-slate-400 tracking-wider mb-1.5">Confirme a Nova Senha</label>
-                <input v-model="form.ConfirmarSenha" type="password" placeholder="Repita a nova senha" class="w-full rounded-xl border-slate-200 text-sm focus:border-teal-500 focus:ring-teal-500 font-mono" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Confirmar nova senha</label>
+                <input v-model="form.ConfirmarSenha" type="password" placeholder="Repita a nova senha" class="w-full rounded text-sm" />
               </div>
             </div>
           </div>
 
-          <div class="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+          <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
             <button 
               type="submit" 
               :disabled="form.processing"
-              class="bg-teal-600 hover:bg-teal-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold py-3 px-8 rounded-xl text-xs uppercase tracking-wider transition shadow-sm min-w-[160px] flex items-center justify-center"
+              class="bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
             >
-              <span v-if="form.processing">Atualizando...</span>
-              <span v-else>Salvar Alterações</span>
+              <span v-if="form.processing">Salvando...</span>
+              <span v-else>Salvar alterações</span>
             </button>
           </div>
 
@@ -130,7 +130,7 @@ const cancelarNovaFoto = () => {
 const atualizarPerfil = () => {
   // Validação preventiva de senha casada antes do disparo HTTP
   if (form.NovaSenha && form.NovaSenha !== form.ConfirmarSenha) {
-    alert('A confirmação de senha não confere com a nova senha digitada!')
+    alert('A confirmação não confere com a nova senha.')
     return
   }
 

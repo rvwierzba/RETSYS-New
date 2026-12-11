@@ -1,95 +1,81 @@
 # Frontend Guidelines - RETSYS (Diretrizes de UI/UX e Frontend)
 
-## 1. Regras Estritas de UI/UX e Estilização
+> **Guia visual oficial: `docs/design-system.md`** (obrigatório). Desde 12/2026 o front segue um visual de
+> software comercial tradicional e sóbrio — o oposto da "cara de IA". O build falha se os padrões proibidos
+> voltarem (`RETSYS.Web/scripts/verificar-design.mjs`, executado no `npm run build`).
 
-### 1.1 Remoção Obrigatória de Tags de Estilo Padrão
-- **REGRA DE CSS INLINE E TAILWIND**: É **estritamente proibido** criar blocos de estilo CSS tradicionais (`<style>` ou `<style scoped>`) dentro dos arquivos `.vue`.
-- Toda a estilização visual deve ser construída utilizando **Tailwind CSS** ou **estilos CSS inline dinâmicos** diretamente no atributo `style="..."` do elemento HTML quando houver cálculo dinâmico em tempo de execução.
+## 0. Proibido (o verificador barra)
 
-### 1.2 Uso Obrigatório do Sistema de Grid Responsivo (UIkit / Tailwind Grid)
-- As telas e formulários devem utilizar a estrutura de grid responsiva baseada em breakpoints padronizados:
-  ```html
-  <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-    <!-- Cards de Conteúdo -->
-  </div>
-  ```
-- **Padrão de Container**: Conteúdo principal envelopado em `<div class="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">`.
-- **Padrão de Cards**: Superfícies brancas com borda suave e sombras leves: `bg-white p-6 rounded-2xl border border-slate-200 shadow-sm`.
+- Emojis em qualquer texto da interface (botões, títulos, menus, toasts, rótulos).
+- `font-mono`, `uppercase` + `tracking-wider/widest`, `font-black`/`font-extrabold`, `text-[8px]`…`text-[11px]`.
+- `rounded-xl/2xl/3xl`, `backdrop-blur`, gradientes, `animate-pulse/ping/bounce`, `hover:scale-*`.
+- Cores `indigo`, `purple`, `violet`, `cyan`, `teal`, `pink`, `fuchsia` (destaque é `marca`).
+- Escape pontual só com comentário `design-ok` na mesma linha e justificativa.
 
----
+## 1. Regras de estilização
 
-## 2. Regras Imutáveis de Alinhamento em Grids de Dados (Tabelas)
+### 1.1 Tailwind apenas
+- Proibido `<style>`/`<style scoped>` em `.vue`; use Tailwind (estilo inline só para valores calculados).
+- Tokens globais em `tailwind.config.js` (cor `marca`, fonte Source Sans 3) e `Frontend/app.css`
+  (base de campos, foco, `tabular-nums` em tabelas). Não sobrescreva campo a campo o que a base já resolve.
 
-Em **todas as tabelas e grids de dados** do sistema (`<table>`, `v-for`, exibições de lista), a alinhamento das colunas deve seguir rigorosamente as regras abaixo:
+### 1.2 Estrutura de página
+- Container: `<div class="p-4 md:p-6 space-y-5 max-w-6xl mx-auto">`.
+- Título: `<h1 class="text-xl font-semibold text-slate-900">` + subtítulo curto `text-sm text-slate-600`,
+  direto na página (sem card em volta).
+- Painel: `bg-white border border-slate-200 rounded-md` (`p-4`/`p-5`). Nada de card dentro de card.
+- Grade: `grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4`.
 
-| Tipo de Dado | Regra de Alinhamento | Classe Tailwind Aplicável | Exemplo de Aplicação |
-| :--- | :--- | :--- | :--- |
-| **Textos / Nomes** | **Alinhado à Esquerda** | `text-left` | Nome do cliente, SKU, modelo, laboratório, vendedor |
-| **Números / Valores** | **Alinhado à Direita** | `text-right` | Valores em R$, percentuais, quantidade em estoque, dioptrias |
-| **Datas e Status** | **Centralizado** | `text-center` | Data de vencimento, data de entrega, status badge (Pendente, Pago) |
+### 1.3 Texto
+- pt-BR direto, termos de balcão de ótica: "Ordens de serviço", "Nova OS", "Detalhes", "Salvar", "Enviar pelo
+  WhatsApp". Sem jargão de marketing ("inteligente", "especialista", "performance"), sem exclamação,
+  sem "&" em títulos, rótulos em caixa normal.
 
-### 2.1 Exemplo Padrão de Tabela Homologada
+## 2. Tabelas (alinhamento imutável)
+
+| Tipo de dado | Alinhamento | Classe |
+| :--- | :--- | :--- |
+| Textos / nomes | Esquerda | `text-left` |
+| Números / valores | Direita | `text-right tabular-nums` |
+| Datas e status | Centro | `text-center` |
+
 ```html
-<table class="w-full text-sm border-collapse">
+<table class="w-full text-sm">
   <thead>
-    <tr class="border-b border-slate-100 text-slate-400 text-xs font-bold uppercase tracking-wider">
-      <!-- 1. Texto: Alinhado à Esquerda -->
-      <th class="pb-3 text-left">Cliente / Descrição</th>
-      
-      <!-- 2. Data: Centralizado -->
-      <th class="pb-3 text-center">Vencimento</th>
-      
-      <!-- 3. Número / Valor: Alinhado à Direita -->
-      <th class="pb-3 text-right">Valor Total</th>
-      
-      <!-- 4. Status / Ações: Centralizado -->
-      <th class="pb-3 text-center">Status</th>
+    <tr class="border-b border-slate-200 text-xs font-medium text-slate-600">
+      <th class="py-2 px-3 text-left">Cliente</th>
+      <th class="py-2 px-3 text-center">Vencimento</th>
+      <th class="py-2 px-3 text-right">Valor</th>
+      <th class="py-2 px-3 text-center">Situação</th>
     </tr>
   </thead>
-  <tbody>
-    <tr v-for="item in lista" :key="item.id" class="border-b border-slate-50 hover:bg-slate-50/50 transition">
-      <!-- Alinhado à Esquerda -->
-      <td class="py-4 text-left font-semibold text-slate-800">
-        {{ item.nome }}
-      </td>
-      
-      <!-- Centralizado -->
-      <td class="py-4 text-center text-slate-600">
-        {{ formatarData(item.dataVencimento) }}
-      </td>
-      
-      <!-- Alinhado à Direita -->
-      <td class="py-4 text-right font-bold text-slate-950">
-        R$ {{ formatarMoeda(item.valor) }}
-      </td>
-      
-      <!-- Centralizado -->
-      <td class="py-4 text-center">
-        <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-100">
-          {{ item.status }}
-        </span>
+  <tbody class="divide-y divide-slate-100">
+    <tr v-for="item in lista" :key="item.id" class="hover:bg-slate-50">
+      <td class="py-2 px-3 text-slate-900">{{ item.nome }}</td>
+      <td class="py-2 px-3 text-center text-slate-600">{{ formatarData(item.dataVencimento) }}</td>
+      <td class="py-2 px-3 text-right tabular-nums">R$ {{ formatarMoeda(item.valor) }}</td>
+      <td class="py-2 px-3 text-center">
+        <span class="rounded px-1.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-800">Pago</span>
       </td>
     </tr>
   </tbody>
 </table>
 ```
 
----
+## 3. Layout e componentes globais
 
-## 3. Padrão de Layout e Componentes Globais
+### 3.1 `AuthenticatedLayout.vue`
+- Toda tela interna fica dentro de `<AuthenticatedLayout>`.
+- Menu lateral **somente texto**, definido como dados (`menu` no `<script>`), agrupado por área; itens com
+  `gestao: true` só aparecem para Admin/Dono/Sistema (o backend também bloqueia).
+- Cabeçalho branco: loja ativa (seletor para Dono/Sistema), "Nova OS" (primário), "Venda balcão"
+  (secundário) e menu do usuário (nome, perfil, tempo conectado, Minha conta, Sair).
+- Permissões no front: `$page.props.auth.permissoes.*` (ver `docs/perfis-e-permissoes.md`).
+- Spotify: player fixo no canto inferior direito, oculto na impressão (`.no-print`).
 
-### 3.1 Layout Autenticado (`AuthenticatedLayout.vue`)
-- Todas as telas internas do sistema devem ser envolvidas pela tag `<AuthenticatedLayout>`.
-- **Cabeçalho Sticky**: Mantém a marca `RETSYS` com realce `SYS` em verde água (Teal) e logo WO, além da barra de navegação com links Inertia `<Link href="...">`.
-- **Menu por Perfil**: Opções administrativas (Fechamento, Equipe, Configurações) exibidas condicionalmente apenas se `perfil === 'Admin'` ou `perfil === 'Gerente'`.
-- **Relógio de Sessão**: Indicador visual do tempo de conexão ativa do usuário logado.
-- **Widget do Spotify**: Player suspenso fixo no canto inferior direito (`SpotifyPlayer.vue`), oculto durante a impressão via classe `.no-print`.
+### 3.2 Formatação
+- Moeda: `formatarMoeda(valor)` de `utils/currency.js` (`1.250,50`). Datas `DD/MM/AAAA` e `DD/MM/AAAA HH:mm`.
 
-### 3.2 Formatação de Valores e Datas
-- **Moeda BR**: Toda renderização de valores financeiros deve utilizar o helper `formatarMoeda(valor)` de `utils/currency.js` para garantir duas casas decimais e separadores no padrão brasileiro (`1.250,50`).
-- **Datas**: Formato `DD/MM/AAAA` para datas simples e `DD/MM/AAAA HH:mm` para carimbos de data/hora.
-
-### 3.3 Formulários e Manipulação de Estado
-- Utilização da Vue 3 Composition API (`<script setup>`).
-- Submissões via utilitários da biblioteca `@inertiajs/vue3` (`router.post`, `router.put`, `useForm`).
-
+### 3.3 Formulários e estado
+- Vue 3 `<script setup>`; envios com `router.post`/`useForm` do `@inertiajs/vue3`.
+- Erros e sucessos vêm do servidor via flash (toast do layout) — não use `alert()` em telas novas.

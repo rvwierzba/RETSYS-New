@@ -4,9 +4,11 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build"
+    "build": "node scripts/verificar-design.mjs && vite build",
+    "verificar-design": "node scripts/verificar-design.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^5.3.2",
     "@inertiajs/vue3": "^1.2.0",
     "vue": "^3.4.31"
   },

@@ -1,106 +1,73 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
       
       <!-- Cabeçalho Principal -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <div class="flex items-center gap-2 mb-1">
-            <span class="text-xs font-mono font-bold uppercase tracking-wider text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full border border-teal-200">
-              Módulo Comercial Óptico
-            </span>
-          </div>
-          <h1 class="text-2xl font-black text-slate-900 tracking-tight">Histórico de Vendas</h1>
-          <p class="text-sm text-slate-500">
-            Registro unificado de saídas comerciais: Vendas rápidas de Balcão e Ordens de Serviço faturadas.
+          <h1 class="text-xl font-semibold text-slate-900">Vendas</h1>
+          <p class="text-sm text-slate-600">
+            Vendas de balcão e ordens de serviço faturadas.
           </p>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2">
           <a
             href="/vendas/pdv"
-            class="bg-amber-500 hover:bg-amber-600 text-slate-900 font-black py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-sm flex items-center gap-2"
+            class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>🛒 Novo PDV Balcão</span>
+            Venda de balcão
           </a>
           <a
             href="/ordens/nova"
-            class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs uppercase tracking-wider transition shadow-sm flex items-center gap-2"
+            class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>+ Nova OS Laboratório</span>
+            Nova OS
           </a>
         </div>
       </div>
 
-      <!-- Cards de Métricas / KPIs da Loja -->
+      <!-- Indicadores -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Faturamento Total -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-mono font-bold uppercase text-slate-400">Faturamento Filtrado</p>
-            <p class="text-xl font-black text-slate-900 mt-1 font-mono">
-              R$ {{ formatMoney(totalFaturamentoCalculado) }}
-            </p>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-lg">
-            💰
-          </div>
+        <div class="bg-white p-4 rounded-md border border-slate-200">
+          <p class="text-xs text-slate-600">Faturamento (filtro atual)</p>
+          <p class="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
+            R$ {{ formatMoney(totalFaturamentoCalculado) }}
+          </p>
         </div>
-
-        <!-- Total de Vendas -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-mono font-bold uppercase text-slate-400">Total de Operações</p>
-            <p class="text-xl font-black text-slate-900 mt-1 font-mono">
-              {{ listaVendasFiltradas.length }}
-            </p>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg">
-            📋
-          </div>
+        <div class="bg-white p-4 rounded-md border border-slate-200">
+          <p class="text-xs text-slate-600">Operações</p>
+          <p class="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
+            {{ listaVendasFiltradas.length }}
+          </p>
         </div>
-
-        <!-- Vendas Balcão -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-mono font-bold uppercase text-slate-400">Vendas Balcão (VB)</p>
-            <p class="text-xl font-black text-amber-600 mt-1 font-mono">
-              {{ countBalcao }}
-            </p>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-lg">
-            🛒
-          </div>
+        <div class="bg-white p-4 rounded-md border border-slate-200">
+          <p class="text-xs text-slate-600">Vendas de balcão</p>
+          <p class="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
+            {{ countBalcao }}
+          </p>
         </div>
-
-        <!-- Vendas de OS -->
-        <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
-          <div>
-            <p class="text-[11px] font-mono font-bold uppercase text-slate-400">Ordens de Serviço (OS)</p>
-            <p class="text-xl font-black text-indigo-600 mt-1 font-mono">
-              {{ countOs }}
-            </p>
-          </div>
-          <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-lg">
-            👓
-          </div>
+        <div class="bg-white p-4 rounded-md border border-slate-200">
+          <p class="text-xs text-slate-600">Ordens de serviço</p>
+          <p class="text-2xl font-semibold text-slate-900 mt-1 tabular-nums">
+            {{ countOs }}
+          </p>
         </div>
       </div>
 
       <!-- Filtros e Barra de Busca -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <!-- Abas de Filtro de Origem e Atendente -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-2">
-          <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl">
+          <div class="inline-flex rounded border border-slate-300 bg-white overflow-hidden">
             <button
               v-for="aba in abas"
               :key="aba.id"
               @click="abaAtiva = aba.id"
               :class="[
-                'px-3.5 py-1.5 text-xs font-bold rounded-lg transition',
+                'px-3 py-1.5 text-sm transition-colors border-r border-slate-200 last:border-r-0',
                 abaAtiva === aba.id
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-800'
+                  ? 'bg-marca-50 text-marca-800 font-medium'
+                  : 'text-slate-600 hover:bg-slate-50'
               ]"
             >
               {{ aba.nome }}
@@ -111,9 +78,9 @@
             <select
               v-model="vendedorSelecionado"
               @change="mudarFiltroVendedor"
-              class="rounded-xl border border-slate-200 text-xs px-3 py-1.5 bg-slate-50 font-bold focus:border-teal-500 outline-none"
+              class="rounded text-sm py-1.5"
             >
-              <option value="">👤 Todos os Atendentes</option>
+              <option value="">Todos os vendedores</option>
               <option 
                 v-for="vend in (props.Vendedores || props.vendedores || [])" 
                 :key="vend.id || vend.Id" 
@@ -125,23 +92,19 @@
           </div>
         </div>
 
-        <!-- Campo de Busca em Tempo Real -->
         <div class="flex items-center gap-2 flex-1 max-w-md">
           <div class="relative w-full">
-            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-              🔍
-            </span>
             <input
               v-model="termoBusca"
               type="text"
-              placeholder="Buscar por número (VB-..., OS-...), cliente ou atendente..."
-              class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-xs shadow-sm focus:border-teal-500 focus:ring-1 focus:ring-teal-500 outline-none"
+              placeholder="Buscar por número (VB-, OS-), cliente ou vendedor"
+              class="w-full rounded text-sm"
             />
           </div>
           <button
             v-if="termoBusca"
             @click="termoBusca = ''"
-            class="text-xs text-slate-400 hover:text-slate-600 font-bold px-2 py-1"
+            class="text-sm text-slate-600 hover:text-slate-900 px-2 py-1"
           >
             Limpar
           </button>
@@ -149,101 +112,98 @@
       </div>
 
       <!-- Tabela de Vendas -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div v-if="listaVendasFiltradas.length === 0" class="text-center py-16 px-4">
-          <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
-            📦
-          </div>
-          <h3 class="text-sm font-bold text-slate-800">Nenhuma venda encontrada</h3>
-          <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-            Não há registros de vendas correspondentes aos filtros selecionados.
+      <div class="bg-white rounded-md border border-slate-200 overflow-hidden">
+        <div v-if="listaVendasFiltradas.length === 0" class="text-center py-12 px-4">
+          <h3 class="text-sm font-medium text-slate-900">Nenhuma venda encontrada</h3>
+          <p class="text-sm text-slate-600 mt-1">
+            Nenhuma venda corresponde aos filtros selecionados.
           </p>
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left border-collapse text-xs">
-            <thead class="bg-slate-50 text-slate-500 uppercase text-[10px] font-black border-b border-slate-200">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead class="text-slate-600 text-xs font-medium border-b border-slate-200">
               <tr>
-                <th class="py-3.5 px-4">Canal / Origem</th>
-                <th class="py-3.5 px-4">Identificador</th>
-                <th class="py-3.5 px-4">Data / Hora</th>
-                <th class="py-3.5 px-4">Cliente / Paciente</th>
-                <th class="py-3.5 px-4">Atendente</th>
-                <th class="py-3.5 px-4">Forma Pagto</th>
-                <th class="py-3.5 px-4 text-right">Valor Líquido</th>
-                <th class="py-3.5 px-4 text-center">Ações</th>
+                <th class="py-2 px-3">Tipo</th>
+                <th class="py-2 px-3">Número</th>
+                <th class="py-2 px-3">Data</th>
+                <th class="py-2 px-3">Cliente</th>
+                <th class="py-2 px-3">Vendedor</th>
+                <th class="py-2 px-3">Pagamento</th>
+                <th class="py-2 px-3 text-right">Valor líquido</th>
+                <th class="py-2 px-3 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-medium text-slate-700">
+            <tbody class="divide-y divide-slate-100 text-slate-700">
               <tr 
                 v-for="v in listaVendasFiltradas" 
                 :key="v.id || v.Id" 
-                class="hover:bg-slate-50/70 transition"
+                class="hover:bg-slate-50 transition-colors"
               >
                 <!-- Canal -->
-                <td class="py-3 px-4">
+                <td class="py-2 px-3">
                   <span
                     v-if="(v.tipo || v.Tipo) === 'BALCAO'"
-                    class="bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-black px-2 py-0.5 rounded-md uppercase"
+                    class="text-slate-700"
                   >
-                    PDV Balcão
+                    Balcão
                   </span>
                   <span
                     v-else
-                    class="bg-indigo-50 text-indigo-700 border border-indigo-200 text-[10px] font-black px-2 py-0.5 rounded-md uppercase"
+                    class="text-slate-700"
                   >
-                    Ordem de Serviço
+                    OS
                   </span>
                 </td>
 
                 <!-- Identificador -->
-                <td class="py-3 px-4 font-mono font-black text-slate-900">
+                <td class="py-2 px-3 tabular-nums font-medium text-slate-900">
                   {{ v.numeroVenda || v.NumeroVenda }}
                 </td>
 
                 <!-- Data / Hora -->
-                <td class="py-3 px-4 text-slate-500 font-mono">
+                <td class="py-2 px-3 text-slate-500 tabular-nums">
                   {{ v.dataVenda || v.DataVenda }}
                 </td>
 
                 <!-- Cliente -->
-                <td class="py-3 px-4 font-bold text-slate-900">
+                <td class="py-2 px-3 text-slate-900">
                   {{ v.clienteNome || v.ClienteNome }}
                 </td>
 
                 <!-- Atendente / Vendedor -->
-                <td class="py-3 px-4 text-slate-600">
+                <td class="py-2 px-3 text-slate-600">
                   {{ v.vendedorNome || v.VendedorNome }}
                 </td>
 
                 <!-- Forma Pagamento -->
-                <td class="py-3 px-4">
-                  <span class="bg-slate-100 text-slate-700 text-[10px] font-bold px-2 py-1 rounded">
-                    {{ v.formaPagamento || v.FormaPagamento || 'A COMBINAR' }}
+                <td class="py-2 px-3">
+                  <span class="text-slate-700">
+                    {{ v.formaPagamento || v.FormaPagamento || 'A combinar' }}
                   </span>
                 </td>
 
                 <!-- Valor Líquido -->
-                <td class="py-3 px-4 text-right font-mono font-black text-slate-900">
+                <td class="py-2 px-3 text-right tabular-nums font-semibold text-slate-900">
                   R$ {{ formatMoney(v.valorTotalLiquido || v.ValorTotalLiquido) }}
                 </td>
 
                 <!-- Ações -->
-                <td class="py-3 px-4 text-center">
+                <td class="py-2 px-3 text-right">
                   <a
                     v-if="(v.tipo || v.Tipo) === 'BALCAO'"
                     :href="`/vendas/${v.id || v.Id}/comprovante`"
                     target="_blank"
-                    class="inline-flex items-center gap-1 text-teal-600 hover:text-teal-800 font-bold hover:underline"
+                    class="text-marca-700 hover:underline"
                   >
-                    <span>🖨️ Cupom</span>
+                    <span>Cupom</span>
                   </a>
                   <a
                     v-else
                     :href="`/ordens/${v.id || v.Id}`"
-                    class="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-800 font-bold hover:underline"
+                    class="text-marca-700 hover:underline"
                   >
-                    <span>👁️ Ver OS</span>
+                    <span>Ver OS</span>
                   </a>
                 </td>
               </tr>
@@ -298,9 +258,9 @@ const mudarFiltroVendedor = () => {
 }
 
 const abas = [
-  { id: 'todas', nome: 'Todas as Vendas' },
-  { id: 'balcao', nome: 'Apenas Balcão (VB)' },
-  { id: 'os', nome: 'Apenas OSs de Grau' }
+  { id: 'todas', nome: 'Todas' },
+  { id: 'balcao', nome: 'Balcão' },
+  { id: 'os', nome: 'Ordens de serviço' }
 ]
 
 const todasVendas = computed(() => props.Vendas || props.vendas || [])

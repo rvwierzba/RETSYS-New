@@ -1,42 +1,40 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-6xl mx-auto">
       
       <!-- Cabeçalho Principal da Tabela de Preço da Ótica -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-black text-slate-950 font-mono tracking-tight flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-teal-500 animate-pulse"></span>
-            Tabela de Preço da Ótica
+          <h1 class="text-xl font-semibold text-slate-900">
+            Tabela de lentes
           </h1>
-          <p class="text-xs text-slate-500 mt-1">
-            Gerencie o catálogo oficial de lentes da ótica, valores de custo, venda, tratamentos e refrações.
+          <p class="text-sm text-slate-600">
+            Lentes da ótica, preços de custo e venda, tratamentos e meio par.
           </p>
         </div>
 
-        <!-- Seleção de Abas Operacionais -->
-        <div class="flex items-center gap-1.5 bg-slate-100 p-1.5 rounded-xl border border-slate-200/60 self-start md:self-auto">
+        <!-- Abas -->
+        <div class="inline-flex rounded border border-slate-300 bg-white overflow-hidden self-start md:self-auto">
           <button 
             @click="abaAtiva = 'precos'" 
-            :class="[abaAtiva === 'precos' ? 'bg-white text-slate-950 shadow-sm font-black' : 'text-slate-500 hover:text-slate-800 font-medium']"
-            class="px-4 py-2 rounded-lg text-xs transition"
+            :class="[abaAtiva === 'precos' ? 'bg-marca-50 text-marca-800 font-medium' : 'text-slate-600 hover:bg-slate-50']"
+            class="px-3 py-1.5 text-sm border-r border-slate-200 transition-colors"
           >
-            Tabela de Preços
+            Preços
           </button>
           <button 
             @click="abaAtiva = 'catalogo'" 
-            :class="[abaAtiva === 'catalogo' ? 'bg-white text-slate-950 shadow-sm font-black' : 'text-slate-500 hover:text-slate-800 font-medium']"
-            class="px-4 py-2 rounded-lg text-xs transition"
+            :class="[abaAtiva === 'catalogo' ? 'bg-marca-50 text-marca-800 font-medium' : 'text-slate-600 hover:bg-slate-50']"
+            class="px-3 py-1.5 text-sm border-r border-slate-200 transition-colors"
           >
-            Lentes Cadastradas
+            Lentes cadastradas
           </button>
           <button 
             @click="abaAtiva = 'importar'" 
-            :class="[abaAtiva === 'importar' ? 'bg-white text-slate-950 shadow-sm font-black' : 'text-slate-500 hover:text-slate-800 font-medium']"
-            class="px-4 py-2 rounded-lg text-xs transition flex items-center gap-1"
+            :class="[abaAtiva === 'importar' ? 'bg-marca-50 text-marca-800 font-medium' : 'text-slate-600 hover:bg-slate-50']"
+            class="px-3 py-1.5 text-sm transition-colors"
           >
-            <span>Importador IA</span>
-            <span class="bg-indigo-500/20 text-indigo-700 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase">Ollama</span>
+            Importar tabela
           </button>
         </div>
       </div>
@@ -44,66 +42,66 @@
       <!-- =========================================================================
            ABA 1: TABELA DE PREÇOS DE VENDAS
            ========================================================================= -->
-      <div v-if="abaAtiva === 'precos'" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div v-if="abaAtiva === 'precos'" class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         
         <!-- Listagem e Filtro de Preços Configurados (Duas Colunas) -->
-        <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+        <div class="lg:col-span-2 bg-white p-5 rounded-md border border-slate-200 space-y-4">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <h3 class="text-sm font-black text-slate-950 uppercase tracking-wider font-mono">Tabela de Preços Ativa</h3>
+            <h3 class="text-base font-semibold text-slate-900">Preços cadastrados</h3>
             <input 
               v-model="filtroBusca"
               type="text" 
-              placeholder="Filtrar por fabricante, bloco ou tratamento..." 
-              class="rounded-xl border-slate-200 text-xs focus:border-teal-500 focus:ring-teal-500 max-w-xs placeholder:text-slate-400"
+              placeholder="Filtrar por fabricante, bloco ou tratamento" 
+              class="rounded text-sm w-full sm:max-w-xs"
             />
           </div>
 
-          <div v-if="precosFiltrados.length === 0" class="text-center py-12 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 text-xs">
-            Nenhuma combinação de preço localizada para os filtros inseridos.
+          <div v-if="precosFiltrados.length === 0" class="text-center py-10 text-slate-600 text-sm">
+            Nenhum preço encontrado para este filtro.
           </div>
 
           <div v-else class="overflow-x-auto">
-            <table class="w-full text-left text-xs border-collapse">
+            <table class="w-full text-left text-sm border-collapse">
               <thead>
-                <tr class="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                  <th class="pb-3">Laboratório / Bloco</th>
-                  <th class="pb-3">Tipo / Tratamento</th>
-                  <th class="pb-3 text-center">Índice</th>
-                  <th class="pb-3 text-center">Preço Custo</th>
-                  <th class="pb-3 text-right">Preço Venda (par)</th>
-                  <th class="pb-3 text-right" title="Preço de UMA lente: % do valor do par">Meio Par</th>
-                  <th v-if="podeGerir" class="pb-3 text-center">Ações</th>
+                <tr class="border-b border-slate-200 text-slate-600 text-xs font-medium">
+                  <th class="py-2 px-3">Laboratório / bloco</th>
+                  <th class="py-2 px-3">Tipo / tratamento</th>
+                  <th class="py-2 px-3 text-center">Índice</th>
+                  <th class="py-2 px-3 text-right">Custo</th>
+                  <th class="py-2 px-3 text-right">Venda (par)</th>
+                  <th class="py-2 px-3 text-right" title="Preço de uma lente: % do valor do par">Meio par</th>
+                  <th v-if="podeGerir" class="py-2 px-3 text-right">Ações</th>
                 </tr>
               </thead>
-              <tbody>
-                <tr v-for="preco in precosFiltrados" :key="preco.id" class="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                  <td class="py-3">
-                    <p class="font-bold text-slate-800">{{ preco.laboratorio }}</p>
-                    <p class="text-[10px] text-slate-400 font-mono">{{ preco.blocoTipo }}</p>
+              <tbody class="divide-y divide-slate-100">
+                <tr v-for="preco in precosFiltrados" :key="preco.id" class="hover:bg-slate-50 transition-colors">
+                  <td class="py-2 px-3">
+                    <p class="font-medium text-slate-900">{{ preco.laboratorio }}</p>
+                    <p class="text-xs text-slate-600">{{ preco.blocoTipo }}</p>
                   </td>
-                  <td class="py-3 font-semibold text-slate-600">
-                    <span class="px-2 py-0.5 rounded bg-slate-100 border text-[10px] uppercase font-sans">{{ preco.tipo }}</span>
-                    <p class="text-[10px] text-teal-600 font-bold mt-1" v-if="preco.tratamento">
-                      ✨ {{ preco.tratamento }}
+                  <td class="py-2 px-3 text-slate-700">
+                    <span>{{ preco.tipo }}</span>
+                    <p class="text-xs text-slate-600" v-if="preco.tratamento">
+                      {{ preco.tratamento }}
                     </p>
                   </td>
-                  <td class="py-3 text-center font-mono font-bold text-slate-700">{{ preco.indiceRefracao }}</td>
-                  <td class="py-3 text-center font-mono text-slate-500">R$ {{ formatMoeda(preco.precoCusto) }}</td>
-                  <td class="py-3 text-right font-black text-teal-600 font-mono text-sm">R$ {{ formatMoeda(preco.precoVenda) }}</td>
-                  <td class="py-3 text-right font-mono">
-                    <span class="font-bold text-amber-700">R$ {{ formatMoeda(preco.precoMeioPar) }}</span>
-                    <span class="block text-[10px] text-slate-400">{{ formatPercentual(preco.percentualMeioParEfetivo) }}%{{ preco.percentualMeioPar ? ' (linha)' : ' (padrão)' }}</span>
+                  <td class="py-2 px-3 text-center tabular-nums text-slate-700">{{ preco.indiceRefracao }}</td>
+                  <td class="py-2 px-3 text-right tabular-nums text-slate-600">R$ {{ formatMoeda(preco.precoCusto) }}</td>
+                  <td class="py-2 px-3 text-right font-medium text-slate-900 tabular-nums">R$ {{ formatMoeda(preco.precoVenda) }}</td>
+                  <td class="py-2 px-3 text-right tabular-nums">
+                    <span class="text-slate-900">R$ {{ formatMoeda(preco.precoMeioPar) }}</span>
+                    <span class="block text-xs text-slate-600">{{ formatPercentual(preco.percentualMeioParEfetivo) }}%{{ preco.percentualMeioPar ? ' (linha)' : ' (padrão)' }}</span>
                   </td>
-                  <td v-if="podeGerir" class="py-3 text-center">
-                   <div v-if="preco.editavel" class="flex items-center justify-center gap-1.5">
-                    <button @click="abrirModalEdicaoPreco(preco)" class="text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-bold px-2 py-1 text-[10px] rounded transition font-mono">
+                  <td v-if="podeGerir" class="py-2 px-3 text-right">
+                   <div v-if="preco.editavel" class="flex items-center justify-end gap-1">
+                    <button @click="abrirModalEdicaoPreco(preco)" class="text-marca-700 hover:bg-slate-100 px-2 py-1 text-sm rounded transition-colors">
                       Editar
                     </button>
-                    <button @click="removerPreco(preco.id)" class="text-red-500 hover:text-red-700 font-bold px-2 py-1 text-[10px] transition font-mono">
+                    <button @click="removerPreco(preco.id)" class="text-red-700 hover:bg-red-50 px-2 py-1 text-sm rounded transition-colors">
                       Remover
                     </button>
                    </div>
-                   <span v-else class="text-[10px] text-slate-400 font-mono" title="Linha herdada da tabela da matriz">Matriz</span>
+                   <span v-else class="text-xs text-slate-600" title="Linha herdada da tabela da matriz">Matriz</span>
                   </td>
                 </tr>
               </tbody>
@@ -112,59 +110,59 @@
         </div>
 
         <!-- Painel Lateral Direto: Cadastros Operacionais Unificados (Uma Coluna) -->
-        <div v-if="podeGerir" class="space-y-6 h-fit">
+        <div v-if="podeGerir" class="space-y-5 h-fit">
 
           <!-- CONFIGURAÇÃO DO MEIO PAR (gestão) -->
-          <div class="bg-amber-50/60 p-6 rounded-2xl border border-amber-200 shadow-sm space-y-3">
-            <h3 class="text-sm font-black uppercase tracking-wider font-mono text-amber-700">½ Meio Par (1 lente)</h3>
-            <p class="text-[11px] text-slate-600 leading-relaxed">
+          <div class="bg-white p-5 rounded-md border border-slate-200 space-y-3">
+            <h3 class="text-base font-semibold text-slate-900">Meio par (1 lente)</h3>
+            <p class="text-xs text-slate-600">
               Quando o cliente leva só uma lente, a OS cobra este percentual do valor de tabela do par.
               Para uma lente específica, informe o % na própria linha (editar preço).
             </p>
             <form @submit.prevent="salvarMeioPar" class="flex items-end gap-2">
               <div class="flex-1">
-                <label class="block text-[10px] font-bold text-slate-500 uppercase mb-1">% do valor do par</label>
-                <input v-model.number="percentualMeioPar" type="number" min="1" max="100" step="0.5" class="w-full rounded-xl border-amber-200 font-mono text-sm bg-white" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">% do valor do par</label>
+                <input v-model.number="percentualMeioPar" type="number" min="1" max="100" step="0.5" class="w-full rounded tabular-nums text-sm" required />
               </div>
-              <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white font-bold px-4 py-2.5 rounded-xl text-[10px] uppercase tracking-wider">Salvar</button>
+              <button type="submit" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors">Salvar</button>
             </form>
-            <p class="text-[10px] text-slate-500 font-mono">Ex.: par de R$ 400,00 → meio par R$ {{ formatMoeda(400 * (Number(percentualMeioPar) || 0) / 100) }}</p>
+            <p class="text-xs text-slate-600 tabular-nums">Ex.: par de R$ 400,00 → meio par R$ {{ formatMoeda(400 * (Number(percentualMeioPar) || 0) / 100) }}</p>
           </div>
           
           <!-- FORMULÁRIO RÁPIDO: NOVO PREÇO NA TABELA -->
-          <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-            <h3 class="text-sm font-black text-slate-950 uppercase tracking-wider font-mono text-teal-600">＋ Novo Preço na Tabela</h3>
+          <div class="bg-white p-5 rounded-md border border-slate-200 space-y-4">
+            <h3 class="text-base font-semibold text-slate-900">Novo preço</h3>
             
-            <form @submit.prevent="cadastrarPreco" class="space-y-4 text-xs">
+            <form @submit.prevent="cadastrarPreco" class="space-y-4">
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Escolher Lente ou Criar Nova *</label>
-                <select v-model="formPreco.LenteId" class="w-full rounded-xl border-slate-200 bg-slate-50/50" required>
-                  <option value="NOVA">➕ [Nova Lente / Fabricante]</option>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Lente *</label>
+                <select v-model="formPreco.LenteId" class="w-full rounded text-sm" required>
+                  <option value="NOVA">Nova lente (cadastrar agora)</option>
                   <option v-for="l in LentesMapeadas" :key="l.id" :value="l.id">
-                    [{{ l.laboratorio }}] {{ l.tipo }} {{ l.surfacada ? '(SURFAÇADA)' : '' }}
+                    [{{ l.laboratorio }}] {{ l.tipo }} {{ l.surfacada ? '(surfaçada)' : '' }}
                   </option>
                 </select>
               </div>
 
               <!-- Campos de Nova Lente se selecionado NOVA -->
-              <div v-if="formPreco.LenteId === 'NOVA'" class="space-y-3 p-3 bg-teal-50/60 border border-teal-100 rounded-xl">
+              <div v-if="formPreco.LenteId === 'NOVA'" class="space-y-3 pl-3 border-l-2 border-slate-200">
                 <div>
-                  <label class="block font-bold text-teal-900 uppercase mb-1">Laboratório / Fabricante *</label>
-                  <input v-model="formPreco.Laboratorio" type="text" placeholder="Ex: Essilor, Hoya, Zeiss" class="w-full rounded-xl border-slate-200 bg-white" required />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Laboratório / fabricante *</label>
+                  <input v-model="formPreco.Laboratorio" type="text" placeholder="Ex.: Essilor, Hoya, Zeiss" class="w-full rounded text-sm" required />
                 </div>
                 <div>
-                  <label class="block font-bold text-teal-900 uppercase mb-1">Nome do Bloco / Modelo *</label>
-                  <input v-model="formPreco.NomeBloco" type="text" placeholder="Ex: Varilux Comfort, Orma" class="w-full rounded-xl border-slate-200 bg-white" required />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Bloco / modelo *</label>
+                  <input v-model="formPreco.NomeBloco" type="text" placeholder="Ex.: Varilux Comfort, Orma" class="w-full rounded text-sm" required />
                 </div>
                 <div class="flex items-center justify-between">
-                  <span class="font-bold text-teal-900 text-xs">Lente Surfaçada?</span>
-                  <input type="checkbox" v-model="formPreco.Surfacada" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4" />
+                  <span class="text-sm text-slate-700">Lente surfaçada</span>
+                  <input type="checkbox" v-model="formPreco.Surfacada" class="rounded border-slate-300 text-marca-700 h-4 w-4" />
                 </div>
               </div>
 
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Tipo de Variação *</label>
-                <select v-model="formPreco.Tipo" class="w-full rounded-xl border-slate-200 bg-slate-50/50" required>
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tipo *</label>
+                <select v-model="formPreco.Tipo" class="w-full rounded text-sm" required>
                   <option value="MONOFOCAL">Monofocal</option>
                   <option value="BIFOCAL">Bifocal</option>
                   <option value="PROGRESSIVA">Progressiva</option>
@@ -174,18 +172,18 @@
 
               <div class="grid grid-cols-1 gap-3">
                 <div>
-                  <label class="block font-bold text-slate-400 uppercase mb-1">Índice Refração *</label>
-                  <input v-model.number="formPreco.IndiceRefracao" type="number" step="0.01" placeholder="Ex: 1.56" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" required />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Índice de refração *</label>
+                  <input v-model.number="formPreco.IndiceRefracao" type="number" step="0.01" placeholder="Ex.: 1.56" class="w-full rounded text-sm tabular-nums" required />
                 </div>
                 
                 <div>
-                  <label class="block font-bold text-teal-800 uppercase mb-1">Tratamento Descritivo *</label>
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Tratamento *</label>
                   <input 
                     v-model="formPreco.Tratamento" 
                     type="text" 
                     list="tratamentos-sugeridos" 
-                    placeholder="Ex: Antirreflexo Premium, BlueCut" 
-                    class="w-full rounded-xl border-slate-200 font-medium bg-slate-50/50" 
+                    placeholder="Ex.: Antirreflexo Premium, BlueCut" 
+                    class="w-full rounded text-sm" 
                     required 
                   />
                   <datalist id="tratamentos-sugeridos">
@@ -196,23 +194,23 @@
 
               <div class="grid grid-cols-2 gap-3">
                 <div>
-                  <label class="block font-bold text-slate-400 uppercase mb-1">Preço Custo (R$) *</label>
-                  <input v-model.number="formPreco.PrecoCusto" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" required />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Preço de custo (R$) *</label>
+                  <input v-model.number="formPreco.PrecoCusto" type="number" step="0.01" class="w-full rounded text-sm tabular-nums" required />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-400 uppercase mb-1">Preço Venda (R$) *</label>
-                  <input v-model.number="formPreco.PrecoVenda" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" required />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Preço de venda (R$) *</label>
+                  <input v-model.number="formPreco.PrecoVenda" type="number" step="0.01" class="w-full rounded text-sm tabular-nums" required />
                 </div>
               </div>
 
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">% Meio Par desta linha (opcional)</label>
-                <input v-model.number="formPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão da loja: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded-xl border-slate-200 font-mono bg-slate-50/50" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">% de meio par desta linha (opcional)</label>
+                <input v-model.number="formPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão da loja: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded text-sm tabular-nums" />
               </div>
 
-              <button type="submit" :disabled="formPreco.processing" class="w-full bg-slate-950 hover:bg-slate-800 text-white font-bold py-3 rounded-xl transition shadow-sm uppercase tracking-wider text-[10px]">
-                <span v-if="formPreco.processing">Gravando Preço...</span>
-                <span v-else>Salvar na Tabela</span>
+              <button type="submit" :disabled="formPreco.processing" class="w-full bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors">
+                <span v-if="formPreco.processing">Salvando...</span>
+                <span v-else>Salvar preço</span>
               </button>
             </form>
           </div>
@@ -222,48 +220,48 @@
       <!-- =========================================================================
            ABA 2: CATÁLOGO DE LENTES CADASTRADAS (CRUD BASE)
            ========================================================================= -->
-      <div v-if="abaAtiva === 'catalogo'" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-        <div class="flex items-center justify-between border-b border-slate-100 pb-4">
+      <div v-if="abaAtiva === 'catalogo'" class="bg-white p-5 rounded-md border border-slate-200 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-200 pb-3">
           <div>
-            <h3 class="text-sm font-black text-slate-950 uppercase tracking-wider font-mono">Lentes Base Cadastradas</h3>
-            <p class="text-xs text-slate-400 mt-0.5">Catálogo de blocos e laboratórios cadastrados para a sua ótica.</p>
+            <h3 class="text-base font-semibold text-slate-900">Lentes cadastradas</h3>
+            <p class="text-xs text-slate-600">Blocos e laboratórios usados nos preços.</p>
           </div>
           <button 
             @click="abrirModalNovaLente" 
-            class="bg-slate-950 hover:bg-slate-800 text-white text-xs font-bold px-4 py-2 rounded-xl transition shadow-sm flex items-center gap-1.5 font-mono"
+            class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>＋ Nova Lente Base</span>
+            <span>Nova lente</span>
           </button>
         </div>
 
-        <div v-if="LentesMapeadas.length === 0" class="text-center py-12 border-2 border-dashed border-slate-100 rounded-xl text-slate-400 text-xs">
-          Nenhuma lente base cadastrada no catálogo.
+        <div v-if="LentesMapeadas.length === 0" class="text-center py-10 text-slate-600 text-sm">
+          Nenhuma lente cadastrada.
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="border-b border-slate-100 text-slate-400 font-bold uppercase tracking-wider">
-                <th class="pb-3">Laboratório / Fornecedor</th>
-                <th class="pb-3">Bloco / Design</th>
-                <th class="pb-3 text-center">Tipo de Receita</th>
-                <th class="pb-3 text-center">Ações</th>
+              <tr class="border-b border-slate-200 text-slate-600 text-xs font-medium">
+                <th class="py-2 px-3">Laboratório / fornecedor</th>
+                <th class="py-2 px-3">Bloco / design</th>
+                <th class="py-2 px-3">Tipo</th>
+                <th class="py-2 px-3 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody>
-              <tr v-for="lente in LentesMapeadas" :key="lente.id" class="border-b border-slate-50 hover:bg-slate-50/50 transition">
-                <td class="py-3 font-bold text-slate-800">{{ lente.laboratorio }}</td>
-                <td class="py-3 font-medium text-slate-700">{{ lente.tipo }}</td>
-                <td class="py-3 text-center">
-                  <span :class="lente.surfacada ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-slate-100 text-slate-600 border-slate-200'" class="px-2 py-0.5 rounded text-[10px] font-bold border">
-                    {{ lente.surfacada ? 'SURFAÇADA' : 'PADRÃO / PRONTA' }}
+            <tbody class="divide-y divide-slate-100">
+              <tr v-for="lente in LentesMapeadas" :key="lente.id" class="hover:bg-slate-50 transition-colors">
+                <td class="py-2 px-3 font-medium text-slate-900">{{ lente.laboratorio }}</td>
+                <td class="py-2 px-3 text-slate-700">{{ lente.tipo }}</td>
+                <td class="py-2 px-3">
+                  <span :class="lente.surfacada ? 'text-slate-900' : 'text-slate-700'" class="text-sm">
+                    {{ lente.surfacada ? 'Surfaçada' : 'Pronta' }}
                   </span>
                 </td>
-                <td class="py-3 text-center flex items-center justify-center gap-1.5">
-                  <button @click="abrirModalEdicaoLente(lente)" class="text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-bold px-2 py-1 text-[10px] rounded transition font-mono">
+                <td class="py-2 px-3 text-right whitespace-nowrap">
+                  <button @click="abrirModalEdicaoLente(lente)" class="text-marca-700 hover:bg-slate-100 px-2 py-1 text-sm rounded transition-colors">
                     Editar
                   </button>
-                  <button @click="removerLenteBase(lente.id)" class="text-red-500 hover:text-red-700 font-bold px-2 py-1 text-[10px] transition font-mono">
+                  <button @click="removerLenteBase(lente.id)" class="text-red-700 hover:bg-red-50 px-2 py-1 text-sm rounded transition-colors">
                     Excluir
                   </button>
                 </td>
@@ -276,54 +274,53 @@
       <!-- =========================================================================
            ABA 3: IMPORTADOR INTELIGENTE POR IA (OLLAMA LOCAL)
            ========================================================================= -->
-      <div v-if="abaAtiva === 'importar'" class="bg-white p-6 rounded-2xl border border-slate-200 shadow-xl space-y-4 max-w-3xl mx-auto animate-fadeIn">
+      <div v-if="abaAtiva === 'importar'" class="bg-white p-5 rounded-md border border-slate-200 space-y-4 max-w-3xl">
         <div>
-          <h3 class="text-sm font-black text-slate-950 uppercase tracking-wider font-mono flex items-center gap-1.5">
-            <span class="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
-            Importador de Tabelas de Fornecedor
+          <h3 class="text-base font-semibold text-slate-900">
+            Importar tabela do fornecedor
           </h3>
-          <p class="text-[11px] text-slate-400 mt-1">
+          <p class="text-sm text-slate-600 mt-1">
             Cole uma variação por linha com o tipo (Monofocal, Bifocal, Progressiva ou Ocupacional), o índice (ex.: 1.56), o tratamento e os valores de custo e venda.
-            Ex.: <span class="font-mono">Monofocal 1.56 Antirreflexo - Custo 45,00 Venda 135,00</span>
+            Ex.: <span class="tabular-nums">Monofocal 1.56 Antirreflexo - Custo 45,00 Venda 135,00</span>
           </p>
         </div>
 
-        <div class="space-y-4 mt-6 text-xs">
+        <div class="space-y-4">
           <div>
-            <label class="block font-bold text-slate-400 uppercase mb-1.5">Laboratório / Fornecedor Alvo *</label>
-            <input v-model="formImportacao.Laboratorio" type="text" placeholder="Ex: Lab de Surfaçagem Regional Ltda" class="w-full rounded-xl border-slate-200 text-xs" />
+            <label class="block text-xs font-medium text-slate-600 mb-1">Laboratório / fornecedor *</label>
+            <input v-model="formImportacao.Laboratorio" type="text" placeholder="Ex.: Laboratório Regional Ltda" class="w-full rounded text-sm" />
           </div>
 
           <div>
-            <label class="block font-bold text-slate-400 uppercase mb-1.5">Dados Brutos Colados (Tabela do Fornecedor) *</label>
-            <textarea v-model="formImportacao.TextoBruto" rows="10" placeholder="Cole as linhas da planilha de custos aqui (Ex: Monofocal 1.56 AR - Custo 45.00)..." class="w-full rounded-xl border-slate-200 text-[10px] font-mono"></textarea>
+            <label class="block text-xs font-medium text-slate-600 mb-1">Linhas da tabela do fornecedor *</label>
+            <textarea v-model="formImportacao.TextoBruto" rows="10" placeholder="Cole as linhas aqui (ex.: Monofocal 1.56 AR - Custo 45.00)" class="w-full rounded text-sm tabular-nums"></textarea>
           </div>
 
-          <div class="flex justify-end pt-2">
+          <div class="flex justify-end">
             <button 
               @click="processarTabelaPorIA" 
               :disabled="carregandoImportacao || !formImportacao.Laboratorio || !formImportacao.TextoBruto" 
-              class="bg-slate-950 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 text-white font-bold py-3 px-6 rounded-xl text-[10px] uppercase tracking-wider transition shadow-md flex items-center gap-2"
+              class="bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
             >
-              <span v-if="carregandoImportacao" class="animate-pulse">Importando e salvando...</span>
-              <span v-else>Iniciar Processamento Digital</span>
+              <span v-if="carregandoImportacao">Importando...</span>
+              <span v-else>Importar e salvar</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- MODAL DE EDIÇÃO DE PREÇO DE LENTE -->
-      <div v-if="modalEdicaoPrecoAberta" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950">Editar Preço da Matriz</h3>
-            <button @click="modalEdicaoPrecoAberta = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+      <div v-if="modalEdicaoPrecoAberta" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-md w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">Editar preço</h3>
+            <button @click="modalEdicaoPrecoAberta = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarEdicaoPreco" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarEdicaoPreco" class="space-y-4">
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Lente Base *</label>
-              <select v-model="formEdicaoPreco.LenteId" class="w-full rounded-xl border-slate-200 bg-slate-50/50 text-xs" required>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Lente *</label>
+              <select v-model="formEdicaoPreco.LenteId" class="w-full rounded text-sm" required>
                 <option v-for="l in LentesMapeadas" :key="l.id" :value="l.id">
                   [{{ l.laboratorio }}] {{ l.tipo }}
                 </option>
@@ -331,8 +328,8 @@
             </div>
 
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Tipo de Variação *</label>
-              <select v-model="formEdicaoPreco.Tipo" class="w-full rounded-xl border-slate-200 bg-slate-50/50 text-xs" required>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Tipo *</label>
+              <select v-model="formEdicaoPreco.Tipo" class="w-full rounded text-sm" required>
                 <option value="MONOFOCAL">Monofocal</option>
                 <option value="BIFOCAL">Bifocal</option>
                 <option value="PROGRESSIVA">Progressiva</option>
@@ -342,105 +339,105 @@
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Índice Refração *</label>
-                <input v-model.number="formEdicaoPreco.IndiceRefracao" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono text-xs" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Índice de refração *</label>
+                <input v-model.number="formEdicaoPreco.IndiceRefracao" type="number" step="0.01" class="w-full rounded text-sm tabular-nums" required />
               </div>
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Tratamento *</label>
-                <input v-model="formEdicaoPreco.Tratamento" type="text" class="w-full rounded-xl border-slate-200 text-xs" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Tratamento *</label>
+                <input v-model="formEdicaoPreco.Tratamento" type="text" class="w-full rounded text-sm" required />
               </div>
             </div>
 
             <div class="grid grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Preço Custo (R$) *</label>
-                <input v-model.number="formEdicaoPreco.PrecoCusto" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono text-xs" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Preço de custo (R$) *</label>
+                <input v-model.number="formEdicaoPreco.PrecoCusto" type="number" step="0.01" class="w-full rounded text-sm tabular-nums" required />
               </div>
               <div>
-                <label class="block font-bold text-slate-400 uppercase mb-1">Preço Venda (R$) *</label>
-                <input v-model.number="formEdicaoPreco.PrecoVenda" type="number" step="0.01" class="w-full rounded-xl border-slate-200 font-mono text-xs" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Preço de venda (R$) *</label>
+                <input v-model.number="formEdicaoPreco.PrecoVenda" type="number" step="0.01" class="w-full rounded text-sm tabular-nums" required />
               </div>
             </div>
 
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">% Meio Par desta linha (vazio = padrão da loja)</label>
-              <input v-model.number="formEdicaoPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded-xl border-slate-200 font-mono text-xs" />
-              <p class="text-[10px] text-slate-400 mt-1">Meio par atual: R$ {{ formatMoeda((Number(formEdicaoPreco.PrecoVenda) || 0) * (Number(formEdicaoPreco.PercentualMeioPar) || percentualMeioParPadrao) / 100) }}</p>
+              <label class="block text-xs font-medium text-slate-600 mb-1">% de meio par desta linha (vazio = padrão da loja)</label>
+              <input v-model.number="formEdicaoPreco.PercentualMeioPar" type="number" min="1" max="100" step="0.5" :placeholder="`Padrão: ${formatPercentual(percentualMeioParPadrao)}%`" class="w-full rounded text-sm tabular-nums" />
+              <p class="text-xs text-slate-600 mt-1">Meio par atual: R$ {{ formatMoeda((Number(formEdicaoPreco.PrecoVenda) || 0) * (Number(formEdicaoPreco.PercentualMeioPar) || percentualMeioParPadrao) / 100) }}</p>
             </div>
 
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" @click="modalEdicaoPrecoAberta = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Salvar Preço</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button type="button" @click="modalEdicaoPrecoAberta = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium transition-colors">Salvar preço</button>
             </div>
           </form>
         </div>
       </div>
 
       <!-- MODAL DE EDIÇÃO DE LENTE BASE -->
-      <div v-if="modalEdicaoLenteAberta" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950">Editar Lente Base</h3>
-            <button @click="modalEdicaoLenteAberta = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+      <div v-if="modalEdicaoLenteAberta" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-md w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">Editar lente</h3>
+            <button @click="modalEdicaoLenteAberta = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarEdicaoLente" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarEdicaoLente" class="space-y-4">
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Laboratório / Fornecedor *</label>
-              <input v-model="formEdicaoLente.Laboratorio" type="text" class="w-full rounded-xl border-slate-200 text-xs" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Laboratório / fornecedor *</label>
+              <input v-model="formEdicaoLente.Laboratorio" type="text" class="w-full rounded text-sm" required />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Nome do Bloco / Design *</label>
-              <input v-model="formEdicaoLente.Tipo" type="text" class="w-full rounded-xl border-slate-200 text-xs" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Bloco / design *</label>
+              <input v-model="formEdicaoLente.Tipo" type="text" class="w-full rounded text-sm" required />
             </div>
 
-            <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between">
               <div>
-                <span class="block font-bold text-slate-700 text-xs">Lente Surfaçada?</span>
-                <span class="text-[10px] text-slate-400">Marque se for bloco de receita sob medida</span>
+                <span class="block text-sm text-slate-900">Lente surfaçada</span>
+                <span class="text-xs text-slate-600">Marque se for bloco feito sob medida para a receita</span>
               </div>
-              <input type="checkbox" v-model="formEdicaoLente.Surfacada" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4" />
+              <input type="checkbox" v-model="formEdicaoLente.Surfacada" class="rounded border-slate-300 text-marca-700 h-4 w-4" />
             </div>
 
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" @click="modalEdicaoLenteAberta = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Salvar Lente Base</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button type="button" @click="modalEdicaoLenteAberta = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium transition-colors">Salvar lente</button>
             </div>
           </form>
         </div>
       </div>
 
       <!-- MODAL DE CADASTRO DE NOVA LENTE BASE -->
-      <div v-if="modalNovaLenteAberta" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-md w-full p-6 space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950">Cadastrar Nova Lente Base</h3>
-            <button @click="modalNovaLenteAberta = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+      <div v-if="modalNovaLenteAberta" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-md w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">Nova lente</h3>
+            <button @click="modalNovaLenteAberta = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarNovaLente" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarNovaLente" class="space-y-4">
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Laboratório / Fabricante *</label>
-              <input v-model="formNovaLente.Laboratorio" type="text" placeholder="Ex: Essilor, Hoya, Zeiss" class="w-full rounded-xl border-slate-200 text-xs" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Laboratório / fabricante *</label>
+              <input v-model="formNovaLente.Laboratorio" type="text" placeholder="Ex.: Essilor, Hoya, Zeiss" class="w-full rounded text-sm" required />
             </div>
 
             <div>
-              <label class="block font-bold text-slate-400 uppercase mb-1">Nome do Bloco / Design *</label>
-              <input v-model="formNovaLente.Tipo" type="text" placeholder="Ex: Varilux Comfort, Orma" class="w-full rounded-xl border-slate-200 text-xs" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Bloco / design *</label>
+              <input v-model="formNovaLente.Tipo" type="text" placeholder="Ex.: Varilux Comfort, Orma" class="w-full rounded text-sm" required />
             </div>
 
-            <div class="flex items-center justify-between bg-slate-50 p-3 rounded-xl border border-slate-200">
+            <div class="flex items-center justify-between">
               <div>
-                <span class="block font-bold text-slate-700 text-xs">Lente Surfaçada?</span>
-                <span class="text-[10px] text-slate-400">Marque se for bloco de receita sob medida</span>
+                <span class="block text-sm text-slate-900">Lente surfaçada</span>
+                <span class="text-xs text-slate-600">Marque se for bloco feito sob medida para a receita</span>
               </div>
-              <input type="checkbox" v-model="formNovaLente.Surfacada" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500 h-4 w-4" />
+              <input type="checkbox" v-model="formNovaLente.Surfacada" class="rounded border-slate-300 text-marca-700 h-4 w-4" />
             </div>
 
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" @click="modalNovaLenteAberta = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">Cancelar</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition">Cadastrar Lente</button>
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button type="button" @click="modalNovaLenteAberta = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">Cancelar</button>
+              <button type="submit" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium transition-colors">Cadastrar lente</button>
             </div>
           </form>
         </div>
@@ -513,7 +510,7 @@ const salvarNovaLente = () => {
     preserveScroll: true,
     onSuccess: () => {
       modalNovaLenteAberta.value = false
-      alert('Lente base cadastrada com sucesso!')
+      alert('Lente cadastrada.')
     }
   })
 }
@@ -628,13 +625,13 @@ const salvarEdicaoLente = () => {
     preserveScroll: true,
     onSuccess: () => {
       modalEdicaoLenteAberta.value = false
-      alert('Lente base atualizada com sucesso!')
+      alert('Lente atualizada.')
     }
   })
 }
 
 const removerLenteBase = (id) => {
-  if (confirm('Tem certeza que deseja excluir esta lente base do catálogo?')) {
+  if (confirm('Excluir esta lente do catálogo?')) {
     router.post(`/lentes/excluir/${id}`, {}, { preserveScroll: true })
   }
 }
@@ -658,7 +655,7 @@ const cadastrarPreco = () => {
     onSuccess: () => {
       formPreco.reset()
       formPreco.LenteId = 'NOVA'
-      alert('Preço inserido com sucesso na tabela!')
+      alert('Preço cadastrado.')
     }
   })
 }
@@ -690,13 +687,13 @@ const salvarEdicaoPreco = () => {
     preserveScroll: true,
     onSuccess: () => {
       modalEdicaoPrecoAberta.value = false
-      alert('Preço da matriz atualizado com sucesso!')
+      alert('Preço atualizado.')
     }
   })
 }
 
 const removerPreco = (id) => {
-  if (confirm('Tem certeza de que deseja remover este preço da matriz?')) {
+  if (confirm('Remover este preço da tabela?')) {
     router.delete(`/lentes/precos/${id}`, { preserveScroll: true })
   }
 }

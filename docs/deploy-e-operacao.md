@@ -27,7 +27,7 @@ O Nginx é o único exposto (80→301, 443 TLS) e faz proxy para `127.0.0.1:5000
 
 - [ ] `dotnet build RETSYS.slnx` sem erros
 - [ ] `dotnet test RETSYS.Tests/RETSYS.Tests.csproj` verde
-- [ ] `cd RETSYS.Web && npm run build` sem erros
+- [ ] `cd RETSYS.Web && npm run build` sem erros (inclui o verificador do guia visual)
 - [ ] Migration nova é **aditiva** (sem DROP de coluna com dados) e foi testada contra uma cópia do banco
 - [ ] Nada de segredo novo em arquivo versionado
 

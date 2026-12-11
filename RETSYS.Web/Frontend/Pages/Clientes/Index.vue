@@ -1,172 +1,144 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
       
-      <!-- CABEÇALHO DA CARTEIRA DE CLIENTES (PADRÃO SSÓTICA / PWI) -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+      <!-- CABEÇALHO -->
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
-          <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-2xl bg-teal-500/10 text-teal-600 flex items-center justify-center text-xl font-black border border-teal-500/20">
-              👥
-            </span>
-            <div>
-              <h1 class="text-2xl font-black text-slate-950 font-mono tracking-tight">Carteira de Clientes &amp; Prontuários</h1>
-              <p class="text-xs text-slate-500 mt-0.5">Gestão de fichas clínicas, histórico oftalmológico, receitas e contatos via WhatsApp.</p>
-            </div>
-          </div>
+          <h1 class="text-xl font-semibold text-slate-900">Clientes</h1>
+          <p class="text-sm text-slate-600">Cadastro, ficha clínica, histórico de compras e contato.</p>
         </div>
 
-        <div class="flex items-center gap-2 font-mono text-xs">
+        <div class="flex items-center gap-2">
           <Link 
             href="/crm" 
-            class="px-4 py-2.5 rounded-2xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 font-bold transition flex items-center gap-1.5"
+            class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium transition-colors"
           >
-            <span>📢</span> Central de Recall
+            Recall
           </Link>
           <button 
             @click="exibirModalNovoCliente = true"
-            class="px-5 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-sm flex items-center gap-1.5 uppercase tracking-wider"
+            class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium transition-colors"
           >
-            <span>+</span> Novo Cliente
+            Novo cliente
           </button>
         </div>
       </div>
 
-      <!-- BARRA DE BUSCA & FILTROS -->
-      <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-3">
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
-          
-          <div class="md:col-span-2 relative">
-            <span class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">🔍</span>
-            <input 
-              v-model="termoBusca" 
-              @input="onInputBusca"
-              type="text" 
-              placeholder="Buscar cliente por Nome, CPF ou Telefone..." 
-              class="w-full pl-10 pr-10 py-2.5 rounded-2xl border border-slate-200 text-xs font-semibold text-slate-800 focus:border-teal-500 bg-slate-50"
-            />
-            <button 
-              v-if="termoBusca" 
-              @click="termoBusca = ''; aplicarFiltros()"
-              class="absolute inset-y-0 right-0 pr-3 text-slate-400 hover:text-slate-600 text-xs"
-            >
-              ✕
-            </button>
-          </div>
-
-          <div class="flex items-center justify-between text-xs font-mono text-slate-500 px-2">
-            <span>Total: <b>{{ listaClientes.length }}</b> pacientes</span>
-            <span class="text-teal-700 font-bold">● Base Ativa</span>
-          </div>
-
+      <!-- BUSCA -->
+      <div class="flex flex-col md:flex-row md:items-center gap-3">
+        <div class="relative w-full md:max-w-md">
+          <input 
+            v-model="termoBusca" 
+            @input="onInputBusca"
+            type="text" 
+            placeholder="Buscar por nome, CPF ou telefone" 
+            class="w-full pr-8 rounded text-sm"
+          />
+          <button 
+            v-if="termoBusca" 
+            @click="termoBusca = ''; aplicarFiltros()"
+            class="absolute inset-y-0 right-0 pr-3 text-slate-500 hover:text-slate-900"
+            title="Limpar busca"
+          >
+            ×
+          </button>
         </div>
+
+        <span class="text-sm text-slate-600 tabular-nums">{{ listaClientes.length }} clientes</span>
       </div>
 
-      <!-- LISTAGEM DE CLIENTES EM TABELA MODERNA -->
-      <div class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- LISTAGEM -->
+      <div class="bg-white rounded-md border border-slate-200 overflow-hidden">
         
-        <div v-if="listaClientes.length === 0" class="text-center py-16 px-4 space-y-3">
-          <span class="text-4xl block">👤</span>
-          <h3 class="text-base font-bold text-slate-800 font-mono">Nenhum cliente encontrado</h3>
-          <p class="text-xs text-slate-400 max-w-sm mx-auto">
-            Não foram localizados clientes com o termo pesquisado.
+        <div v-if="listaClientes.length === 0" class="text-center py-12 px-4 space-y-1">
+          <h3 class="text-sm font-medium text-slate-900">Nenhum cliente encontrado</h3>
+          <p class="text-sm text-slate-600">
+            Nenhum cliente corresponde à busca.
           </p>
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full text-left text-xs border-collapse">
+          <table class="w-full text-left text-sm border-collapse">
             <thead>
-              <tr class="border-b border-slate-100 bg-slate-50/70 text-slate-400 font-mono font-bold uppercase tracking-wider text-[11px]">
-                <th class="py-3.5 px-4">Paciente</th>
-                <th class="py-3.5 px-4">CPF / Documento</th>
-                <th class="py-3.5 px-4">Contato (WhatsApp)</th>
-                <th class="py-3.5 px-4 text-center">Última Compra</th>
-                <th class="py-3.5 px-4 text-right">Total Investido</th>
-                <th class="py-3.5 px-4 text-center">Ações Clínicas</th>
+              <tr class="border-b border-slate-200 text-slate-600 font-medium text-xs">
+                <th class="py-2 px-3">Cliente</th>
+                <th class="py-2 px-3">CPF</th>
+                <th class="py-2 px-3">WhatsApp</th>
+                <th class="py-2 px-3">Última OS</th>
+                <th class="py-2 px-3 text-right">Total comprado</th>
+                <th class="py-2 px-3 text-right">Ações</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-sans">
+            <tbody class="divide-y divide-slate-100">
               <tr 
                 v-for="c in listaClientes" 
                 :key="c.id" 
-                class="hover:bg-slate-50/80 transition"
+                class="hover:bg-slate-50 transition-colors"
               >
-                <!-- Paciente -->
-                <td class="py-3.5 px-4">
-                  <div class="flex items-center gap-3">
-                    <div class="w-8 h-8 rounded-full bg-teal-50 border border-teal-200 text-teal-800 font-bold flex items-center justify-center font-mono text-xs uppercase shrink-0">
-                      {{ c.nome.substring(0, 2) }}
-                    </div>
-                    <div>
-                      <p class="font-bold text-slate-900 text-sm leading-tight">{{ c.nome }}</p>
-                      <span v-if="c.convenio" class="text-[10px] text-teal-700 bg-teal-50 px-1.5 py-0.2 rounded border border-teal-200 mt-0.5 inline-block">
-                        {{ c.convenio }}
-                      </span>
-                    </div>
-                  </div>
+                <!-- Cliente -->
+                <td class="py-2 px-3">
+                  <p class="font-medium text-slate-900">{{ c.nome }}</p>
+                  <span v-if="c.convenio" class="text-xs text-slate-600">
+                    {{ c.convenio }}
+                  </span>
                 </td>
 
                 <!-- CPF -->
-                <td class="py-3.5 px-4 font-mono text-slate-600 text-xs">
-                  {{ c.cpf || 'Não cadastrado' }}
+                <td class="py-2 px-3 tabular-nums text-slate-700">
+                  {{ c.cpf || '—' }}
                 </td>
 
                 <!-- WhatsApp -->
-                <td class="py-3.5 px-4 font-mono">
+                <td class="py-2 px-3 tabular-nums">
                   <a 
                     v-if="c.telefone"
                     :href="gerarLinkWhatsApp(c.telefone, c.nome)"
                     target="_blank"
-                    class="inline-flex items-center gap-1.5 text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-2.5 py-1 rounded-xl border border-emerald-200 transition text-[11px] font-bold"
+                    class="text-marca-700 hover:underline"
+                    title="Abrir conversa no WhatsApp"
                   >
-                    <span>💬</span> {{ c.telefone }}
+                    {{ c.telefone }}
                   </a>
-                  <span v-else class="text-slate-400 text-xs">--</span>
+                  <span v-else class="text-slate-500">—</span>
                 </td>
 
-                <!-- Última Compra -->
-                <td class="py-3.5 px-4 text-center font-mono text-xs text-slate-700">
-                  <span class="px-2 py-0.5 rounded-lg bg-slate-100 font-bold">
-                    {{ c.ultimaOs || 'Nenhuma OS' }}
-                  </span>
+                <!-- Última OS -->
+                <td class="py-2 px-3 tabular-nums text-slate-700">
+                  {{ c.ultimaOs || 'Nenhuma OS' }}
                 </td>
 
-                <!-- Total Gasto -->
-                <td class="py-3.5 px-4 text-right font-mono font-black text-slate-900 text-xs">
+                <!-- Total -->
+                <td class="py-2 px-3 text-right tabular-nums text-slate-900">
                   R$ {{ formatarMoeda(c.totalGasto) }}
                 </td>
 
-                <!-- Ações Clínicas -->
-                <td class="py-3.5 px-4 text-center">
-                  <div class="flex items-center justify-center gap-1.5">
-                    
-                    <!-- Ficha Clínica / Receitas -->
+                <!-- Ações -->
+                <td class="py-2 px-3 text-right">
+                  <div class="flex items-center justify-end gap-1 whitespace-nowrap">
                     <Link 
                       :href="`/clientes/${c.id}/receitas`" 
-                      class="px-2.5 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 font-bold transition text-xs font-mono flex items-center gap-1"
-                      title="Ver Histórico de Receitas e Graus Clínicos"
+                      class="px-2 py-1 rounded text-marca-700 hover:bg-slate-100 transition-colors"
+                      title="Receitas e ficha clínica"
                     >
-                      <span>📜</span> Ficha
+                      Ficha
                     </Link>
 
-                    <!-- Histórico Completo de Compras -->
                     <Link 
                       :href="`/clientes/${c.id}/historico`" 
-                      class="p-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition text-xs"
-                      title="Histórico de Ordens e Compras"
+                      class="px-2 py-1 rounded text-marca-700 hover:bg-slate-100 transition-colors"
+                      title="Ordens de serviço e compras"
                     >
-                      👁️
+                      Histórico
                     </Link>
 
-                    <!-- Editar Cadastro -->
                     <button 
                       @click="abrirEdicaoCliente(c)" 
-                      class="p-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 transition text-xs"
-                      title="Editar Dados Cadastrais"
+                      class="px-2 py-1 rounded text-marca-700 hover:bg-slate-100 transition-colors"
+                      title="Editar cadastro"
                     >
-                      ✏️
+                      Editar
                     </button>
-
                   </div>
                 </td>
               </tr>
@@ -177,49 +149,49 @@
       </div>
 
       <!-- MODAL: CADASTRAR NOVO CLIENTE -->
-      <div v-if="exibirModalNovoCliente" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950 font-mono flex items-center gap-2">
-              <span>👤</span> Cadastrar Novo Cliente
+      <div v-if="exibirModalNovoCliente" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-xl w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">
+              Novo cliente
             </h3>
-            <button @click="exibirModalNovoCliente = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+            <button @click="exibirModalNovoCliente = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarNovoCliente" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarNovoCliente" class="space-y-4">
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Nome Completo *</label>
-              <input v-model="formNovo.Nome" type="text" placeholder="Ex: Roberto Carlos Silva" class="w-full rounded-2xl border-slate-200 text-xs font-bold bg-slate-50 focus:border-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input v-model="formNovo.Nome" type="text" placeholder="Ex.: Roberto Carlos Silva" class="w-full rounded text-sm" required />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">CPF</label>
-                <input v-model="formNovo.CPF" type="text" placeholder="000.000.000-00" class="w-full rounded-2xl border-slate-200 text-xs font-mono bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">CPF</label>
+                <input v-model="formNovo.CPF" type="text" placeholder="000.000.000-00" class="w-full rounded text-sm tabular-nums" />
               </div>
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Telefone / WhatsApp *</label>
-                <input v-model="formNovo.Telefone" type="text" placeholder="(00) 00000-0000" class="w-full rounded-2xl border-slate-200 text-xs font-bold bg-slate-50 focus:border-teal-500" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Telefone / WhatsApp *</label>
+                <input v-model="formNovo.Telefone" type="text" placeholder="(00) 00000-0000" class="w-full rounded text-sm tabular-nums" required />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">E-mail</label>
-                <input v-model="formNovo.Email" type="email" placeholder="cliente@email.com" class="w-full rounded-2xl border-slate-200 text-xs bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">E-mail</label>
+                <input v-model="formNovo.Email" type="email" placeholder="cliente@email.com" class="w-full rounded text-sm" />
               </div>
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Convênio / Parceria</label>
-                <input v-model="formNovo.Convenio" type="text" placeholder="Ex: Unimed, Aposentados" class="w-full rounded-2xl border-slate-200 text-xs bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Convênio</label>
+                <input v-model="formNovo.Convenio" type="text" placeholder="Ex.: Unimed, Aposentados" class="w-full rounded text-sm" />
               </div>
             </div>
 
-            <div class="flex justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" @click="exibirModalNovoCliente = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <button type="button" @click="exibirModalNovoCliente = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">
                 Cancelar
               </button>
-              <button type="submit" :disabled="salvando" class="px-5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold transition shadow-sm">
-                {{ salvando ? 'Gravando...' : 'Gravar Cliente' }}
+              <button type="submit" :disabled="salvando" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium transition-colors">
+                {{ salvando ? 'Salvando...' : 'Salvar cliente' }}
               </button>
             </div>
           </form>
@@ -227,58 +199,58 @@
       </div>
 
       <!-- MODAL: EDITAR CLIENTE -->
-      <div v-if="exibirModalEditarCliente" class="fixed inset-0 bg-slate-950/70 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl border border-slate-200 shadow-2xl max-w-xl w-full p-6 space-y-5">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <h3 class="text-base font-bold text-slate-950 font-mono flex items-center gap-2">
-              <span>✏️</span> Editar Dados do Cliente
+      <div v-if="exibirModalEditarCliente" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md shadow-lg max-w-xl w-full p-5 space-y-4">
+          <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+            <h3 class="text-base font-semibold text-slate-900">
+              Editar cliente
             </h3>
-            <button @click="exibirModalEditarCliente = false" class="text-slate-400 hover:text-slate-800 font-bold">✕</button>
+            <button @click="exibirModalEditarCliente = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarEdicaoCliente" class="space-y-4 text-xs">
+          <form @submit.prevent="salvarEdicaoCliente" class="space-y-4">
             <div>
-              <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Nome Completo *</label>
-              <input v-model="formEditar.Nome" type="text" placeholder="Ex: Roberto Carlos Silva" class="w-full rounded-2xl border-slate-200 text-xs font-bold bg-slate-50 focus:border-teal-500" required />
+              <label class="block text-xs font-medium text-slate-600 mb-1">Nome completo *</label>
+              <input v-model="formEditar.Nome" type="text" placeholder="Ex.: Roberto Carlos Silva" class="w-full rounded text-sm" required />
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">CPF</label>
-                <input v-model="formEditar.CPF" type="text" placeholder="000.000.000-00" class="w-full rounded-2xl border-slate-200 text-xs font-mono bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">CPF</label>
+                <input v-model="formEditar.CPF" type="text" placeholder="000.000.000-00" class="w-full rounded text-sm tabular-nums" />
               </div>
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Telefone / WhatsApp *</label>
-                <input v-model="formEditar.Telefone" type="text" placeholder="(00) 00000-0000" class="w-full rounded-2xl border-slate-200 text-xs font-bold bg-slate-50 focus:border-teal-500" required />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Telefone / WhatsApp *</label>
+                <input v-model="formEditar.Telefone" type="text" placeholder="(00) 00000-0000" class="w-full rounded text-sm tabular-nums" required />
               </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">E-mail</label>
-                <input v-model="formEditar.Email" type="email" placeholder="cliente@email.com" class="w-full rounded-2xl border-slate-200 text-xs bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">E-mail</label>
+                <input v-model="formEditar.Email" type="email" placeholder="cliente@email.com" class="w-full rounded text-sm" />
               </div>
               <div>
-                <label class="block font-bold uppercase text-slate-400 tracking-wider mb-1">Convênio / Parceria</label>
-                <input v-model="formEditar.Convenio" type="text" placeholder="Ex: Unimed, Aposentados" class="w-full rounded-2xl border-slate-200 text-xs bg-slate-50 focus:border-teal-500" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Convênio</label>
+                <input v-model="formEditar.Convenio" type="text" placeholder="Ex.: Unimed, Aposentados" class="w-full rounded text-sm" />
               </div>
             </div>
 
-            <div class="flex items-center justify-between pt-3 border-t border-slate-100">
+            <div class="flex items-center justify-between pt-3 border-t border-slate-200">
               <button v-if="$page.props.auth?.permissoes?.excluirClientes"
                 type="button" 
                 @click="excluirClienteAtual" 
-                class="px-4 py-2 rounded-xl text-rose-600 font-bold hover:bg-rose-50 transition"
+                class="px-3 py-2 rounded text-red-700 text-sm font-medium hover:bg-red-50 transition-colors"
               >
-                🗑️ Excluir Cliente
+                Excluir cliente
               </button>
 
-              <div class="flex gap-2">
-                <button type="button" @click="exibirModalEditarCliente = false" class="px-4 py-2 rounded-xl text-slate-600 font-bold hover:bg-slate-100">
+              <div class="flex gap-2 ml-auto">
+                <button type="button" @click="exibirModalEditarCliente = false" class="px-4 py-2 rounded bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium">
                   Cancelar
                 </button>
-                <button type="submit" :disabled="salvando" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold transition shadow-sm">
-                  {{ salvando ? 'Salvando...' : 'Salvar Alterações' }}
+                <button type="submit" :disabled="salvando" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium transition-colors">
+                  {{ salvando ? 'Salvando...' : 'Salvar alterações' }}
                 </button>
               </div>
             </div>

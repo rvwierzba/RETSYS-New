@@ -45,6 +45,14 @@ Este arquivo vale para qualquer agente (Claude Code, Codex, Cursor...). Leia-o i
 - Teste a migration contra uma **cópia** do banco (`docs/deploy-e-operacao.md`), nunca contra produção.
 - Datas em UTC (`DateTimeKind.Utc`).
 
+### Visual (frontend)
+- Siga `docs/design-system.md`: visual de software comercial tradicional, **nada de "cara de IA"** —
+  sem emojis, sem `font-mono`/`uppercase` em rótulos, sem `rounded-2xl`, sem gradiente/blur/pulse, uma única
+  cor de destaque (`marca`), status com cor de status, textos diretos em pt-BR.
+- O `npm run build` roda `scripts/verificar-design.mjs` e **falha** se esses padrões aparecerem.
+- Ao criar tela, comece copiando a estrutura de uma tela existente já no padrão (ex.: `Pages/Estoque/Index.vue`)
+  em vez de inventar componentes visuais novos.
+
 ### Código
 - Controllers de negócio herdam `TenantController`.
 - Feedback ao usuário: `MensagemFlash.Definir(HttpContext, "erro"|"sucesso", texto)` + redirect.

@@ -1,82 +1,77 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-8 space-y-6 max-w-7xl mx-auto">
+    <div class="p-4 md:p-6 space-y-5 max-w-7xl mx-auto">
       
       <!-- Voltar e Cabeçalho do Paciente -->
-      <div class="flex items-center gap-3">
-        <a href="/clientes" class="p-2 bg-white rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 transition shadow-sm">
-          ← Voltar para Clientes
+      <div>
+        <a href="/clientes" class="text-sm text-marca-700 hover:underline">
+          ← Clientes
         </a>
       </div>
 
-      <div class="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+      <div class="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
-          <div class="flex items-center gap-2">
-            <span class="bg-teal-50 text-teal-700 text-xs font-bold px-2.5 py-1 rounded-md border border-teal-200">
-              Ficha Clínica &amp; Refrativa
-            </span>
-            <span class="text-xs text-slate-400 font-mono">CPF: {{ (Cliente || cliente)?.cpf || 'Não informado' }}</span>
-          </div>
-          <h1 class="text-2xl font-black text-slate-900 mt-1">{{ (Cliente || cliente)?.nome }}</h1>
-          <p class="text-xs text-slate-500 mt-0.5 flex items-center gap-3">
-            <span>📞 {{ (Cliente || cliente)?.telefone || 'Sem telefone' }}</span>
-            <span v-if="(Cliente || cliente)?.idade">🎂 {{ (Cliente || cliente)?.idade }} anos ({{ (Cliente || cliente)?.dataNascimento }})</span>
-            <span>📍 {{ (Cliente || cliente)?.endereco || 'Endereço não informado' }}</span>
+          <p class="text-sm text-slate-600">Ficha clínica</p>
+          <h1 class="text-xl font-semibold text-slate-900">{{ (Cliente || cliente)?.nome }}</h1>
+          <p class="text-sm text-slate-600 mt-0.5 flex flex-wrap items-center gap-x-3 tabular-nums">
+            <span>CPF: {{ (Cliente || cliente)?.cpf || 'Não informado' }}</span>
+            <span>{{ (Cliente || cliente)?.telefone || 'Sem telefone' }}</span>
+            <span v-if="(Cliente || cliente)?.idade">{{ (Cliente || cliente)?.idade }} anos ({{ (Cliente || cliente)?.dataNascimento }})</span>
+            <span>{{ (Cliente || cliente)?.endereco || 'Endereço não informado' }}</span>
           </p>
         </div>
 
         <div class="flex items-center gap-3 w-full md:w-auto">
           <button
             @click="abrirModalNovaReceita"
-            class="flex-1 md:flex-initial bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs uppercase tracking-wider transition shadow-sm flex items-center justify-center gap-2"
+            class="flex-1 md:flex-initial bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>+ Cadastrar Nova Receita</span>
+            Nova receita
           </button>
         </div>
       </div>
 
       <!-- Histórico de Receitas / Dioptrias -->
-      <div class="space-y-4">
+      <div class="space-y-3">
         <div class="flex items-center justify-between">
-          <h2 class="text-lg font-black text-slate-900">Histórico de Exames e Refrações ({{ (Receitas || receitas)?.length || 0 }})</h2>
+          <h2 class="text-base font-semibold text-slate-900">Receitas ({{ (Receitas || receitas)?.length || 0 }})</h2>
         </div>
 
-        <div v-if="!(Receitas || receitas) || (Receitas || receitas).length === 0" class="text-center py-16 bg-white rounded-2xl border border-slate-200">
-          <div class="text-4xl mb-2">📋</div>
-          <p class="text-slate-500 font-bold">Nenhuma receita ou exame cadastrado para este paciente.</p>
-          <p class="text-slate-400 text-xs mt-1">Clique no botão acima para adicionar a primeira prescrição óptica.</p>
+        <div v-if="!(Receitas || receitas) || (Receitas || receitas).length === 0" class="text-center py-12 bg-white rounded-md border border-slate-200">
+          <p class="text-sm font-medium text-slate-900">Nenhuma receita cadastrada para este cliente.</p>
+          <p class="text-sm text-slate-600 mt-1">Use "Nova receita" para registrar a primeira.</p>
         </div>
 
-        <div v-else class="space-y-6">
+        <div v-else class="space-y-4">
           <div
             v-for="(rec, index) in (Receitas || receitas)"
             :key="rec.id || rec.Id"
-            class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+            class="bg-white rounded-md border border-slate-200 overflow-hidden"
           >
             <!-- Topo do Card de Receita -->
-            <div class="bg-slate-900 text-white p-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="border-b border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
               <div class="flex items-center gap-3">
-                <span class="bg-teal-500 text-slate-950 font-black text-xs px-2.5 py-1 rounded-md">
-                  Exame #{{ (Receitas || receitas).length - index }}
+                <span class="text-sm font-semibold text-slate-900 tabular-nums">
+                  Exame {{ (Receitas || receitas).length - index }}
                 </span>
                 <div>
-                  <p class="text-sm font-bold">Data do Exame: {{ rec.dataExame || rec.DataExame }}</p>
-                  <p class="text-xs text-slate-400">
-                    Especialista: {{ rec.medicoNome || rec.MedicoNome || 'Não informado' }} 
+                  <p class="text-sm text-slate-900 tabular-nums">Data do exame: {{ rec.dataExame || rec.DataExame }}</p>
+                  <p class="text-xs text-slate-600">
+                    Profissional: {{ rec.medicoNome || rec.MedicoNome || 'Não informado' }} 
                     <span v-if="rec.medicoCrm || rec.MedicoCrm">({{ rec.medicoCrm || rec.MedicoCrm }})</span>
                   </p>
                 </div>
               </div>
 
               <div class="flex items-center gap-2">
-                <span v-if="rec.dataValidade || rec.DataValidade" class="text-xs bg-slate-800 text-amber-400 px-3 py-1 rounded-lg border border-slate-700">
+                <span v-if="rec.dataValidade || rec.DataValidade" class="text-xs text-slate-600 tabular-nums">
                   Validade: {{ rec.dataValidade || rec.DataValidade }}
                 </span>
                 <a
                   :href="`/ordens/nova?clienteId=${(Cliente || cliente)?.id}&receitaId=${rec.id || rec.Id}`"
-                  class="bg-teal-500 hover:bg-teal-400 text-slate-950 font-black text-xs px-3 py-1.5 rounded-lg transition"
+                  class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-3 py-1.5 rounded transition-colors"
                 >
-                  Criar O.S. com esta Receita →
+                  Emitir OS com esta receita
                 </a>
               </div>
             </div>
@@ -84,66 +79,66 @@
             <!-- Tabela Refrativa Óptica Padrão -->
             <div class="p-5">
               <div class="overflow-x-auto">
-                <table class="w-full text-center border border-slate-200 rounded-xl overflow-hidden text-xs">
-                  <thead class="bg-slate-100 text-slate-700 font-bold uppercase text-[10px] tracking-wider">
+                <table class="w-full text-center border border-slate-200 text-sm">
+                  <thead class="bg-slate-50 text-slate-600 font-medium text-xs">
                     <tr>
-                      <th class="py-2.5 px-3 border-r border-slate-200 text-left bg-slate-200">Olho</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">Esférico (Longe)</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">Cilíndrico</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">Eixo</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">Adição</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">Esf. Perto</th>
-                      <th class="py-2.5 px-3 border-r border-slate-200">DNP (mm)</th>
-                      <th class="py-2.5 px-3">Altura (mm)</th>
+                      <th class="py-2 px-3 border-r border-slate-200 text-left">Olho</th>
+                      <th class="py-2 px-3 border-r border-slate-200">Esférico (longe)</th>
+                      <th class="py-2 px-3 border-r border-slate-200">Cilíndrico</th>
+                      <th class="py-2 px-3 border-r border-slate-200">Eixo</th>
+                      <th class="py-2 px-3 border-r border-slate-200">Adição</th>
+                      <th class="py-2 px-3 border-r border-slate-200">Esf. perto</th>
+                      <th class="py-2 px-3 border-r border-slate-200">DNP (mm)</th>
+                      <th class="py-2 px-3">Altura (mm)</th>
                     </tr>
                   </thead>
-                  <tbody class="divide-y divide-slate-200 font-mono font-medium text-slate-800">
-                    <tr class="hover:bg-teal-50/30">
-                      <td class="py-3 px-3 border-r border-slate-200 font-black text-left text-slate-900 bg-slate-50 font-sans">
+                  <tbody class="divide-y divide-slate-200 tabular-nums text-slate-800">
+                    <tr>
+                      <td class="py-2 px-3 border-r border-slate-200 font-medium text-left text-slate-900">
                         OD (Direito)
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200 font-bold text-teal-700">
+                      <td class="py-2 px-3 border-r border-slate-200 font-medium text-slate-900">
                         {{ formatGrau(rec.odEsferico ?? rec.OdEsferico) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ formatGrau(rec.odCilindrico ?? rec.OdCilindrico) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ (rec.odEixo ?? rec.OdEixo) ? (rec.odEixo ?? rec.OdEixo) + '°' : '-' }}
                       </td>
-                      <td rowspan="2" class="py-3 px-3 border-r border-slate-200 bg-teal-50 font-bold text-teal-800 text-sm align-middle">
+                      <td rowspan="2" class="py-2 px-3 border-r border-slate-200 font-medium text-slate-900 align-middle">
                         {{ rec.adicao || rec.Adicao ? '+' + formatGrau(rec.adicao || rec.Adicao) : '-' }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200 font-bold text-indigo-700">
+                      <td class="py-2 px-3 border-r border-slate-200 text-slate-800">
                         {{ formatGrau(rec.odEsfericoPerto ?? rec.OdEsfericoPerto) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ rec.odDnp ?? rec.OdDnp ?? '-' }}
                       </td>
-                      <td class="py-3 px-3">
+                      <td class="py-2 px-3">
                         {{ rec.odAltura ?? rec.OdAltura ?? '-' }}
                       </td>
                     </tr>
-                    <tr class="hover:bg-teal-50/30">
-                      <td class="py-3 px-3 border-r border-slate-200 font-black text-left text-slate-900 bg-slate-50 font-sans">
+                    <tr>
+                      <td class="py-2 px-3 border-r border-slate-200 font-medium text-left text-slate-900">
                         OE (Esquerdo)
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200 font-bold text-teal-700">
+                      <td class="py-2 px-3 border-r border-slate-200 font-medium text-slate-900">
                         {{ formatGrau(rec.oeEsferico ?? rec.OeEsferico) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ formatGrau(rec.oeCilindrico ?? rec.OeCilindrico) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ (rec.oeEixo ?? rec.OeEixo) ? (rec.oeEixo ?? rec.OeEixo) + '°' : '-' }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200 font-bold text-indigo-700">
+                      <td class="py-2 px-3 border-r border-slate-200 text-slate-800">
                         {{ formatGrau(rec.oeEsfericoPerto ?? rec.OeEsfericoPerto) }}
                       </td>
-                      <td class="py-3 px-3 border-r border-slate-200">
+                      <td class="py-2 px-3 border-r border-slate-200">
                         {{ rec.oeDnp ?? rec.OeDnp ?? '-' }}
                       </td>
-                      <td class="py-3 px-3">
+                      <td class="py-2 px-3">
                         {{ rec.oeAltura ?? rec.OeAltura ?? '-' }}
                       </td>
                     </tr>
@@ -152,8 +147,8 @@
               </div>
 
               <!-- Observações / Clínica -->
-              <div v-if="rec.observacoes || rec.Observacoes" class="mt-4 p-3 bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-600">
-                <span class="font-bold text-slate-800">Observações Clínicas:</span> {{ rec.observacoes || rec.Observacoes }}
+              <div v-if="rec.observacoes || rec.Observacoes" class="mt-3 text-sm text-slate-700">
+                <span class="font-medium text-slate-900">Observações:</span> {{ rec.observacoes || rec.Observacoes }}
               </div>
             </div>
           </div>
@@ -161,122 +156,120 @@
       </div>
 
       <!-- Modal de Nova Receita -->
-      <div v-if="modalAberto" class="fixed inset-0 bg-slate-950/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-4xl w-full p-6 md:p-8 space-y-6 max-h-[90vh] overflow-y-auto shadow-2xl">
-          <div class="flex justify-between items-center border-b pb-4">
+      <div v-if="modalAberto" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md max-w-4xl w-full p-5 space-y-5 max-h-[90vh] overflow-y-auto shadow-lg">
+          <div class="flex justify-between items-center border-b border-slate-200 pb-3">
             <div>
-              <h3 class="text-xl font-black text-slate-900">Cadastrar Nova Prescrição Óptica</h3>
-              <p class="text-xs text-slate-500">Insira as dioptrias de Longe, Perto e medidas pupilares (DNP/Alturas).</p>
+              <h3 class="text-base font-semibold text-slate-900">Nova receita</h3>
+              <p class="text-xs text-slate-600">Graus de longe e perto, DNP e altura.</p>
             </div>
-            <button @click="modalAberto = false" class="text-slate-400 hover:text-slate-700 text-xl font-bold">✕</button>
+            <button @click="modalAberto = false" class="text-slate-500 hover:text-slate-900 text-lg leading-none">×</button>
           </div>
 
-          <form @submit.prevent="salvarReceita" class="space-y-6">
+          <form @submit.prevent="salvarReceita" class="space-y-5">
             <!-- Dados do Médico / Exame -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Data da Consulta *</label>
-                <input v-model="formReceita.dataPrescricao" type="date" required class="w-full p-2.5 rounded-xl border border-slate-300 font-medium" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Data da consulta *</label>
+                <input v-model="formReceita.dataPrescricao" type="date" required class="w-full rounded text-sm" />
               </div>
               <div>
-                <label class="block font-bold text-slate-700 mb-1">Médico / Optometrista</label>
-                <input v-model="formReceita.medicoOptometrista" type="text" placeholder="Dr(a). Nome" class="w-full p-2.5 rounded-xl border border-slate-300" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">Médico / optometrista</label>
+                <input v-model="formReceita.medicoOptometrista" type="text" placeholder="Dr(a). Nome" class="w-full rounded text-sm" />
               </div>
               <div>
-                <label class="block font-bold text-slate-700 mb-1">CRM / CROO</label>
-                <input v-model="formReceita.crmCroo" type="text" placeholder="Ex: CRM-SP 12345" class="w-full p-2.5 rounded-xl border border-slate-300" />
+                <label class="block text-xs font-medium text-slate-600 mb-1">CRM / CROO</label>
+                <input v-model="formReceita.crmCroo" type="text" placeholder="Ex.: CRM-SP 12345" class="w-full rounded text-sm" />
               </div>
             </div>
 
             <!-- Grade Refrativa (OD e OE) -->
             <div class="space-y-4">
-              <h4 class="font-black text-slate-800 text-sm flex items-center gap-2">
-                <span>👓 Dioptrias e Refração</span>
-              </h4>
+              <h4 class="font-semibold text-slate-900 text-sm">Graus</h4>
 
               <!-- Olho Direito -->
-              <div class="p-4 bg-teal-50/40 rounded-2xl border border-teal-100 space-y-3">
-                <p class="font-bold text-teal-800 text-xs uppercase">Olho Direito (OD)</p>
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+              <div class="space-y-2">
+                <p class="font-medium text-slate-900 text-sm">Olho direito (OD)</p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Esférico Longe</label>
-                    <input v-model.number="formReceita.odEsferico" type="number" step="0.25" placeholder="0.00" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Esférico longe</label>
+                    <input v-model.number="formReceita.odEsferico" type="number" step="0.25" placeholder="0.00" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Cilíndrico</label>
-                    <input v-model.number="formReceita.odCilindrico" type="number" step="0.25" placeholder="0.00" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Cilíndrico</label>
+                    <input v-model.number="formReceita.odCilindrico" type="number" step="0.25" placeholder="0.00" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Eixo (°)</label>
-                    <input v-model.number="formReceita.odEixo" type="number" min="0" max="180" placeholder="0" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Eixo (°)</label>
+                    <input v-model.number="formReceita.odEixo" type="number" min="0" max="180" placeholder="0" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">DNP OD (mm)</label>
-                    <input v-model.number="formReceita.dnpOd" type="number" step="0.5" placeholder="31.5" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">DNP OD (mm)</label>
+                    <input v-model.number="formReceita.dnpOd" type="number" step="0.5" placeholder="31.5" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Altura OD (mm)</label>
-                    <input v-model.number="formReceita.alturaOd" type="number" step="0.5" placeholder="18.0" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Altura OD (mm)</label>
+                    <input v-model.number="formReceita.alturaOd" type="number" step="0.5" placeholder="18.0" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                 </div>
               </div>
 
               <!-- Olho Esquerdo -->
-              <div class="p-4 bg-teal-50/40 rounded-2xl border border-teal-100 space-y-3">
-                <p class="font-bold text-teal-800 text-xs uppercase">Olho Esquerdo (OE)</p>
-                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
+              <div class="space-y-2">
+                <p class="font-medium text-slate-900 text-sm">Olho esquerdo (OE)</p>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Esférico Longe</label>
-                    <input v-model.number="formReceita.oeEsferico" type="number" step="0.25" placeholder="0.00" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Esférico longe</label>
+                    <input v-model.number="formReceita.oeEsferico" type="number" step="0.25" placeholder="0.00" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Cilíndrico</label>
-                    <input v-model.number="formReceita.oeCilindrico" type="number" step="0.25" placeholder="0.00" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Cilíndrico</label>
+                    <input v-model.number="formReceita.oeCilindrico" type="number" step="0.25" placeholder="0.00" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Eixo (°)</label>
-                    <input v-model.number="formReceita.oeEixo" type="number" min="0" max="180" placeholder="0" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Eixo (°)</label>
+                    <input v-model.number="formReceita.oeEixo" type="number" min="0" max="180" placeholder="0" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">DNP OE (mm)</label>
-                    <input v-model.number="formReceita.dnpOe" type="number" step="0.5" placeholder="31.5" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">DNP OE (mm)</label>
+                    <input v-model.number="formReceita.dnpOe" type="number" step="0.5" placeholder="31.5" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                   <div>
-                    <label class="block text-slate-600 mb-1 font-bold">Altura OE (mm)</label>
-                    <input v-model.number="formReceita.alturaOe" type="number" step="0.5" placeholder="18.0" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold" />
+                    <label class="block text-xs font-medium text-slate-600 mb-1">Altura OE (mm)</label>
+                    <input v-model.number="formReceita.alturaOe" type="number" step="0.5" placeholder="18.0" class="w-full rounded text-sm tabular-nums text-center" />
                   </div>
                 </div>
               </div>
 
               <!-- Adição e Perto -->
-              <div class="p-4 bg-slate-50 rounded-2xl border border-slate-200 grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+              <div class="border-t border-slate-200 pt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">Adição (Perto) +</label>
-                  <input v-model.number="formReceita.adicao" type="number" step="0.25" placeholder="+2.00" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center font-bold text-teal-700" />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">Adição (perto)</label>
+                  <input v-model.number="formReceita.adicao" type="number" step="0.25" placeholder="+2.00" class="w-full rounded text-sm tabular-nums text-center" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">OD Esférico Perto</label>
-                  <input v-model.number="formReceita.odEsfericoPerto" type="number" step="0.25" placeholder="Auto ou manual" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center" />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">OD esférico perto</label>
+                  <input v-model.number="formReceita.odEsfericoPerto" type="number" step="0.25" placeholder="Auto ou manual" class="w-full rounded text-sm tabular-nums text-center" />
                 </div>
                 <div>
-                  <label class="block font-bold text-slate-700 mb-1">OE Esférico Perto</label>
-                  <input v-model.number="formReceita.oeEsfericoPerto" type="number" step="0.25" placeholder="Auto ou manual" class="w-full p-2 rounded-lg border border-slate-300 font-mono text-center" />
+                  <label class="block text-xs font-medium text-slate-600 mb-1">OE esférico perto</label>
+                  <input v-model.number="formReceita.oeEsfericoPerto" type="number" step="0.25" placeholder="Auto ou manual" class="w-full rounded text-sm tabular-nums text-center" />
                 </div>
               </div>
             </div>
 
             <!-- Observações -->
             <div>
-              <label class="block font-bold text-slate-700 text-xs mb-1">Observações Técnicas / Recomendações</label>
-              <textarea v-model="formReceita.observacoes" rows="2" placeholder="Ex: Paciente sensível a reflexos, indicado antirreflexo premium ou filtro azul..." class="w-full p-3 rounded-xl border border-slate-300 text-xs"></textarea>
+              <label class="block text-xs font-medium text-slate-600 mb-1">Observações</label>
+              <textarea v-model="formReceita.observacoes" rows="2" placeholder="Ex.: sensível a reflexos, indicado antirreflexo ou filtro azul" class="w-full rounded text-sm"></textarea>
             </div>
 
-            <div class="flex justify-end gap-3 pt-4 border-t">
-              <button @click="modalAberto = false" type="button" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-bold text-xs hover:bg-slate-50">
+            <div class="flex justify-end gap-2 pt-4 border-t border-slate-200">
+              <button @click="modalAberto = false" type="button" class="px-4 py-2 rounded bg-white border border-slate-300 text-slate-700 text-sm font-medium hover:bg-slate-50">
                 Cancelar
               </button>
-              <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs uppercase tracking-wider shadow-md">
-                Salvar Prescrição no Prontuário
+              <button type="submit" class="px-4 py-2 rounded bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium transition-colors">
+                Salvar receita
               </button>
             </div>
           </form>

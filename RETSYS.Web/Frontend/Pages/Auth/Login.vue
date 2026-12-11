@@ -1,62 +1,59 @@
 <template>
-  <div class="min-h-screen bg-slate-50 flex items-center justify-center p-4 font-sans selection:bg-teal-500 selection:text-white">
-    <div class="w-full max-w-md bg-white rounded-3xl border border-slate-200 shadow-xl p-8 space-y-6">
-      
-      <div class="text-center space-y-2">
-        <span class="text-3xl font-black tracking-wider text-slate-950 font-mono">
-          R<span class="text-teal-600">E</span>TSYS<span class="text-teal-600">.</span>
-        </span>
-        <p class="text-xs font-semibold uppercase text-slate-400 tracking-widest">Gerenciador de Ótica</p>
+  <div class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm bg-white rounded-md border border-slate-200 shadow-sm p-6 space-y-5">
+
+      <div class="space-y-1">
+        <span class="text-2xl font-semibold text-slate-900">RETSYS</span>
+        <p class="text-sm text-slate-600">Acesse com seu e-mail e senha.</p>
       </div>
 
-      <div v-if="$page.props.erro" class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-xl text-sm font-medium animate-shake">
+      <div v-if="$page.props.erro" class="p-3 bg-red-50 border border-red-200 text-red-800 rounded text-sm">
         {{ $page.props.erro }}
       </div>
 
       <form @submit.prevent="executarLogin" class="space-y-4">
         <div>
-          <label class="block text-xs font-bold uppercase text-slate-400 tracking-wider mb-2">E-mail Corporativo</label>
+          <label class="block text-xs font-medium text-slate-600 mb-1">E-mail</label>
           <input 
             v-model="form.Email" 
             type="email" 
             placeholder="nome@otica.com" 
-            class="w-full rounded-xl border-slate-200 text-sm py-3 focus:border-teal-500 focus:ring-teal-500 placeholder:text-slate-300"
+            class="w-full rounded text-sm"
             required 
           />
         </div>
 
         <div>
-          <div class="flex items-center justify-between mb-2">
-            <label class="block text-xs font-bold uppercase text-slate-400 tracking-wider">Senha de Acesso</label>
-            <a href="#" class="text-xs font-semibold text-teal-600 hover:text-teal-700 transition">Esqueceu a senha?</a>
+          <div class="flex items-center justify-between mb-1">
+            <label class="block text-xs font-medium text-slate-600">Senha</label>
+            <a href="#" class="text-xs text-marca-700 hover:underline">Esqueceu a senha?</a>
           </div>
           <input 
             v-model="form.Senha" 
             type="password" 
-            placeholder="••••••••" 
-            class="w-full rounded-xl border-slate-200 text-sm py-3 focus:border-teal-500 focus:ring-teal-500 placeholder:text-slate-300"
+            class="w-full rounded text-sm"
             required 
           />
         </div>
 
-        <div class="flex items-center gap-2 pt-1">
-          <input type="checkbox" id="lembrar" class="rounded border-slate-300 text-teal-600 focus:ring-teal-500" />
-          <label for="lembrar" class="text-xs text-slate-500 font-medium cursor-pointer select-none">Lembrar deste dispositivo</label>
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="lembrar" class="rounded border-slate-300 text-marca-700 focus:ring-marca-600" />
+          <label for="lembrar" class="text-sm text-slate-600 cursor-pointer select-none">Lembrar deste computador</label>
         </div>
 
         <button 
           type="submit" 
           :disabled="form.processing"
-          class="w-full bg-teal-600 hover:bg-teal-700 text-white font-bold py-3.5 rounded-xl shadow-sm hover:shadow transition text-sm flex items-center justify-center gap-2 disabled:opacity-50"
+          class="w-full bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors disabled:opacity-50"
         >
-          <span v-if="form.processing">Verificando...</span>
-          <span v-else>Entrar no Sistema</span>
+          <span v-if="form.processing">Entrando...</span>
+          <span v-else>Entrar</span>
         </button>
 
-        <p class="text-center text-xs text-slate-400 pt-2">
-          Não possui uma conta? 
-          <Link href="/cadastro" class="font-bold text-slate-950 hover:text-slate-700 ml-1 transition">
-            Criar Conta
+        <p class="text-center text-sm text-slate-600">
+          Não tem conta?
+          <Link href="/cadastro" class="text-marca-700 hover:underline ml-1">
+            Criar conta
           </Link>
         </p>
       </form>

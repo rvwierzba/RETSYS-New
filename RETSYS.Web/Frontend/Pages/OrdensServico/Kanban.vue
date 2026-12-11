@@ -1,349 +1,322 @@
 <template>
   <AuthenticatedLayout>
-    <div class="p-4 md:p-6 space-y-6 max-w-[1700px] mx-auto">
-      
-      <!-- Cabeçalho do Painel Kanban -->
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4 bg-white p-6 rounded-2xl border border-slate-200 shadow-sm">
+    <div class="p-4 md:p-6 space-y-5 max-w-[1700px] mx-auto">
+
+      <!-- Cabeçalho -->
+      <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-3">
         <div>
-          <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-black text-slate-950 font-mono tracking-tight">Esteira de Produção e Acompanhamento de OS</h1>
-            <span class="bg-teal-50 text-teal-700 border border-teal-200 text-[11px] font-black uppercase px-2.5 py-0.5 rounded-full">
-              Kanban Interativo • Arraste os Cards ⇄
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 mt-1">
-            Arraste os cards entre as colunas para atualizar os status em tempo real. Controle de lentes de laboratório, WhatsApp e entrega.
+          <h1 class="text-xl font-semibold text-slate-900">Quadro de ordens de serviço</h1>
+          <p class="text-sm text-slate-600">
+            Arraste os cartões entre as colunas para mudar o status da OS.
           </p>
         </div>
 
-        <div class="flex items-center gap-3">
-          <Link 
-            href="/ordens" 
-            class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 px-4 rounded-xl text-xs transition border border-slate-200 flex items-center gap-2"
+        <div class="flex items-center gap-2">
+          <Link
+            href="/ordens"
+            class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>📋</span> Visão Tabela
+Ver lista
           </Link>
-          <Link 
-            href="/ordens/nova" 
-            class="bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 px-5 rounded-xl text-xs transition shadow-sm uppercase tracking-wider flex items-center gap-1.5"
+          <Link
+            href="/ordens/nova"
+            class="bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
           >
-            <span>+</span> Emitir Nova OS
+            Nova OS
           </Link>
         </div>
       </div>
 
-      <!-- SELETOR DE ÓTICA ATIVA (SE HOUVER MAIS DE UMA ÓTICA OU PERFIL ADMIN/SISTEMA) -->
-      <div v-if="(OticasDisponiveis || oticasDisponiveis || []).length > 1 || ehAdminOuSistema || EhAdminOuSistema" class="bg-gradient-to-r from-purple-950/90 to-indigo-950/90 p-4 rounded-2xl border border-purple-800 text-white shadow-lg flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <span class="w-9 h-9 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center text-lg font-black border border-purple-500/30">
-            🏬
-          </span>
-          <div>
-            <span class="text-[10px] font-black uppercase tracking-widest text-purple-300">Ambiente de Operação</span>
-            <h3 class="text-sm font-bold text-white flex items-center gap-2">
-              Ótica Selecionada: <span class="text-teal-400 font-mono underline">{{ NomeOticaAtual || nomeOticaAtual || 'Matriz' }}</span>
-            </h3>
-          </div>
+      <!-- Seletor de ótica (mais de uma ótica ou perfil admin/sistema) -->
+      <div v-if="(OticasDisponiveis || oticasDisponiveis || []).length > 1 || ehAdminOuSistema || EhAdminOuSistema" class="bg-white p-3 rounded-md border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div>
+          <span class="text-xs text-slate-600">Ótica</span>
+          <h3 class="text-sm font-semibold text-slate-900">
+            {{ NomeOticaAtual || nomeOticaAtual || 'Matriz' }}
+          </h3>
         </div>
 
-        <!-- Lista de Óticas para Alternar -->
-        <div class="flex flex-wrap items-center gap-2">
-          <button 
-            v-for="otica in (OticasDisponiveis || oticasDisponiveis || [])" 
+        <!-- Lista de óticas para alternar -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            v-for="otica in (OticasDisponiveis || oticasDisponiveis || [])"
             :key="otica.id || otica.Id"
             @click="trocarOticaKanban(otica.id || otica.Id)"
-            :class="(otica.id || otica.Id) === (OticaIdAtual || oticaIdAtual) ? 'bg-teal-500 text-slate-950 font-black shadow-md shadow-teal-500/20 scale-105' : 'bg-purple-900/60 hover:bg-purple-800 text-purple-200 border border-purple-700/50'"
-            class="px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1.5"
+            :class="(otica.id || otica.Id) === (OticaIdAtual || oticaIdAtual) ? 'bg-marca-50 text-marca-800 border-marca-300 font-medium' : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'"
+            class="px-3 py-1 rounded border text-sm transition-colors flex items-center gap-1.5"
           >
-            <span>🏢</span>
             <span>{{ otica.nome || otica.Nome }}</span>
             <span v-if="(otica.id || otica.Id) === (OticaIdAtual || oticaIdAtual)" class="text-xs">✓</span>
           </button>
         </div>
       </div>
 
-      <!-- Barra de Filtros e Alertas de Lentes -->
-      <div class="space-y-4">
-        
-        <!-- ALERTAS INTELIGENTES NO TOPO -->
-        <div v-if="(Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje || 0) > 0 || (Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas || 0) > 0" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          
-          <!-- Alerta: Lentes Chegando Hoje -->
-          <div v-if="(Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje || 0) > 0" class="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-2xl p-4 flex items-center justify-between shadow-sm animate-pulse">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl">📦</span>
-              <div>
-                <h4 class="text-xs font-black uppercase tracking-wider text-amber-900">
-                  Lentes com Previsão para Chegada HOJE: {{ Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje }}
-                </h4>
-                <p class="text-[11px] text-amber-700 mt-0.5">
-                  Verifique a entrega do motoboy/laboratório e arraste as ordens para a coluna de Montagem.
-                </p>
-              </div>
+      <!-- Avisos de lentes e filtros -->
+      <div class="space-y-3">
+
+        <!-- Avisos de previsão de lente -->
+        <div v-if="(Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje || 0) > 0 || (Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas || 0) > 0" class="grid grid-cols-1 md:grid-cols-2 gap-3">
+
+          <!-- Lentes previstas para hoje -->
+          <div v-if="(Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje || 0) > 0" class="bg-white border border-slate-200 border-l-4 border-l-amber-500 rounded-md p-3 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-medium text-slate-900">
+                Lentes previstas para hoje: <span class="tabular-nums text-amber-800">{{ Estatisticas?.lentesChegamHoje || estatisticas?.LentesChegamHoje }}</span>
+              </h4>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Confira a entrega do laboratório e mova as OS para Em montagem.
+              </p>
             </div>
-            <button 
-              @click="filtrarApenasLentesHoje" 
-              class="bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-sm"
+            <button
+              @click="filtrarApenasLentesHoje"
+              class="shrink-0 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors"
             >
-              Ver Lentes de Hoje
+              Ver lentes de hoje
             </button>
           </div>
 
-          <!-- Alerta: Lentes Atrasadas -->
-          <div v-if="(Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas || 0) > 0" class="bg-gradient-to-r from-rose-50 to-red-50 border border-rose-200 rounded-2xl p-4 flex items-center justify-between shadow-sm">
-            <div class="flex items-center gap-3">
-              <span class="text-2xl">⚠️</span>
-              <div>
-                <h4 class="text-xs font-black uppercase tracking-wider text-rose-900">
-                  Lentes com Previsão Atrasada: {{ Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas }}
-                </h4>
-                <p class="text-[11px] text-rose-700 mt-0.5">
-                  Contate o laboratório para checar o status do envio dessas lentes.
-                </p>
-              </div>
+          <!-- Lentes com previsão vencida -->
+          <div v-if="(Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas || 0) > 0" class="bg-white border border-slate-200 border-l-4 border-l-red-600 rounded-md p-3 flex items-center justify-between gap-3">
+            <div>
+              <h4 class="text-sm font-medium text-slate-900">
+                Lentes atrasadas: <span class="tabular-nums text-red-700">{{ Estatisticas?.lentesAtrasadas || estatisticas?.LentesAtrasadas }}</span>
+              </h4>
+              <p class="text-xs text-slate-600 mt-0.5">
+                Entre em contato com o laboratório para verificar o envio.
+              </p>
             </div>
-            <button 
-              @click="filtrarApenasLentesAtrasadas" 
-              class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs px-3 py-1.5 rounded-xl transition shadow-sm"
+            <button
+              @click="filtrarApenasLentesAtrasadas"
+              class="shrink-0 bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-3 py-1.5 rounded transition-colors"
             >
-              Cobrar Lab
+              Ver atrasadas
             </button>
           </div>
         </div>
 
-        <!-- Filtros Rápidos de Vendedora e Busca -->
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-4">
-          <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-            <!-- Select Vendedor -->
+        <!-- Filtros de vendedora e busca -->
+        <div class="bg-white p-3 rounded-md border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+            <!-- Vendedora -->
             <div class="min-w-[200px]">
-              <select 
-                v-model="filtroVendedor" 
+              <select
+                v-model="filtroVendedor"
                 @change="aplicarFiltros"
-                class="w-full rounded-xl border-slate-200 text-xs focus:border-teal-500 font-bold text-slate-700 bg-slate-50 py-2 px-3"
+                class="w-full rounded border-slate-300 text-sm text-slate-700 focus:border-marca-600 focus:ring-marca-600 py-2 px-3"
               >
-                <option value="">(Todas as Vendedoras)</option>
+                <option value="">Todas as vendedoras</option>
                 <option v-for="v in (Vendedores || vendedores || [])" :key="v.id || v.Id" :value="v.id || v.Id">
-                  👩‍💼 {{ v.nome || v.Nome }}
+                  {{ v.nome || v.Nome }}
                 </option>
               </select>
             </div>
 
-            <!-- Campo de Busca -->
+            <!-- Busca -->
             <div class="relative w-full md:w-72">
-              <input 
-                v-model="filtroBusca" 
+              <input
+                v-model="filtroBusca"
                 @keyup.enter="aplicarFiltros"
-                type="text" 
-                placeholder="Buscar por Nº OS, Cliente ou CPF..." 
-                class="w-full rounded-xl border-slate-200 text-xs focus:border-teal-500 pl-8 pr-3 py-2 bg-slate-50"
+                type="text"
+                placeholder="Nº da OS, cliente ou CPF"
+                class="w-full rounded border-slate-300 text-sm focus:border-marca-600 focus:ring-marca-600 px-3 py-2"
               />
-              <span class="absolute left-2.5 top-2.5 text-xs text-slate-400">🔍</span>
             </div>
 
-            <button 
-              @click="aplicarFiltros" 
-              class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs px-4 py-2 rounded-xl transition"
+            <button
+              @click="aplicarFiltros"
+              class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
             >
               Filtrar
             </button>
 
-            <button 
-              v-if="filtroVendedor || filtroBusca" 
-              @click="limparFiltros" 
-              class="text-xs text-slate-500 hover:text-slate-800 font-medium underline"
+            <button
+              v-if="filtroVendedor || filtroBusca"
+              @click="limparFiltros"
+              class="text-sm text-slate-600 hover:text-slate-900 hover:underline"
             >
               Limpar
             </button>
           </div>
 
-          <!-- Totalizadores rápidos -->
-          <div class="flex items-center gap-3 text-xs font-mono text-slate-500">
-            <span>Ativas no Fluxo: <b class="text-teal-600">{{ totalAtivasComputado }}</b></span>
-            <span>•</span>
-            <span>Entregues: <b class="text-slate-700">{{ listaEntregues.length }}</b></span>
+          <!-- Totais -->
+          <div class="flex items-center gap-3 text-sm tabular-nums text-slate-600">
+            <span>Em andamento: <span class="font-semibold text-slate-900">{{ totalAtivasComputado }}</span></span>
+            <span class="text-slate-300">|</span>
+            <span>Entregues: <span class="font-semibold text-slate-900">{{ listaEntregues.length }}</span></span>
           </div>
         </div>
 
       </div>
 
-      <!-- QUADRO KANBAN COM DRAG AND DROP (6 COLUNAS) -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 items-start overflow-x-auto pb-6">
-        
-        <!-- COLUNA 1: OS LANÇADA -->
-        <div 
+      <!-- Quadro com arrastar e soltar (6 colunas) -->
+      <div class="flex gap-3 items-start overflow-x-auto pb-6">
+
+        <!-- COLUNA 1: LANÇADA -->
+        <div
           @dragover.prevent="aoArrastarSobreColuna('LANCADA', $event)"
           @dragleave="aoSairColuna('LANCADA')"
           @drop="aoSoltarNaColuna('LANCADA')"
-          :class="colunaArrastandoSobre === 'LANCADA' ? 'bg-amber-100 ring-2 ring-amber-400 border-dashed border-amber-500' : 'bg-slate-100/90 border-slate-200'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'LANCADA' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-slate-400 space-y-3 w-[272px] shrink-0 transition-colors"
         >
           <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-slate-800">1. Lançada</h3>
-            </div>
-            <span class="bg-amber-100 text-amber-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+            <h3 class="text-sm font-semibold text-slate-900">Lançadas</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaLancadas.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaLancadas.length === 0" class="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaLancadas.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
               Arraste ou emita uma OS para cá
             </div>
 
-            <div 
-              v-for="os in listaLancadas" 
+            <div
+              v-for="os in listaLancadas"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'LANCADA', $event)"
               @dragend="finalizarArrasto"
-              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100'"
-              class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm hover:shadow-md hover:border-slate-400 transition cursor-grab active:cursor-grabbing space-y-2.5 select-none"
+              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100'"
+              class="bg-white rounded p-3 border border-slate-200 shadow-sm hover:border-slate-300 transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-slate-100 text-slate-800 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-900">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                <span class="text-[10px] text-slate-400 font-mono">{{ formatarDataCurta(os.dataEntrada || os.DataEntrada) }}</span>
+                <span class="text-xs text-slate-500 tabular-nums">{{ formatarDataCurta(os.dataEntrada || os.DataEntrada) }}</span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-900 truncate" :title="os.clienteNome || os.ClienteNome">
+                <p class="text-sm font-medium text-slate-900 truncate" :title="os.clienteNome || os.ClienteNome">
                   {{ os.clienteNome || os.ClienteNome }}
                 </p>
-                <p class="text-[10px] text-slate-400 truncate">
+                <p class="text-xs text-slate-500 truncate">
                   Atendente: {{ os.vendedorNome || os.VendedorNome }}
                 </p>
               </div>
 
-              <div class="text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100 space-y-0.5">
+              <div class="text-xs text-slate-600 space-y-0.5">
                 <p v-if="os.armacaoDescricao || os.ArmacaoDescricao" class="truncate">
-                  👓 <span class="font-medium">{{ os.armacaoDescricao || os.ArmacaoDescricao }}</span>
+                   <span>{{ os.armacaoDescricao || os.ArmacaoDescricao }}</span>
                 </p>
                 <p v-if="os.lenteDescricao || os.LenteDescricao" class="truncate">
-                  🔬 <span class="font-medium">{{ os.lenteDescricao || os.LenteDescricao }}</span>
+                   <span>{{ os.lenteDescricao || os.LenteDescricao }}</span>
                 </p>
               </div>
 
-              <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100">
-                <span class="font-bold font-mono text-teal-700">
+              <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100">
+                <span class="font-medium tabular-nums text-slate-900">
                   {{ formatarMoeda(os.valorTotal || os.ValorTotal) }}
                 </span>
-                <span class="text-[10px] bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium border border-amber-100">
-                  Aguardando Aprov.
+                <span class="rounded px-1.5 py-0.5 text-xs font-medium bg-amber-50 text-amber-800">
+                  A confirmar
                 </span>
               </div>
 
-              <!-- Ações da Coluna 1 -->
-              <div class="pt-2 flex flex-col gap-1.5">
-                <button 
-                  @click="confirmarOS(os.id || os.Id)" 
-                  class="w-full bg-slate-950 hover:bg-slate-800 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition shadow-sm flex items-center justify-center gap-1"
+              <!-- Ações da coluna 1 -->
+              <div class="pt-1 space-y-1.5">
+                <button
+                  @click="confirmarOS(os.id || os.Id)"
+                  class="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-3 rounded transition-colors"
                 >
-                  <span>✓</span> Confirmar Pedido
+                  Confirmar pedido
                 </button>
-                <div class="flex items-center gap-1.5">
-                  <button 
-                    @click="abrirModalWhatsApp(os, 'cadastro')" 
-                    class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold py-1 rounded-lg transition flex items-center justify-center gap-1"
-                    title="Enviar WhatsApp de Cadastro"
+                <div class="flex items-center justify-end gap-3 text-xs font-medium">
+                  <button
+                    @click="abrirModalWhatsApp(os, 'cadastro')"
+                    class="text-slate-600 hover:text-slate-900 hover:underline"
+                    title="Enviar mensagem de boas-vindas"
                   >
-                    <span>💬</span> WhatsApp
+WhatsApp
                   </button>
-                  <button 
-                    @click="abrirDetalhesOS(os)" 
-                    class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold transition"
-                    title="Ver Detalhes"
-                  >
-                    🔍
-                  </button>
+                  <button
+                    @click="abrirDetalhesOS(os)"
+                    class="text-marca-700 hover:text-marca-800 hover:underline"
+                    title="Ver detalhes"
+                  >Detalhes</button>
                 </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- COLUNA 2: OS CONFIRMADA -->
-        <div 
+        <!-- COLUNA 2: CONFIRMADA -->
+        <div
           @dragover.prevent="aoArrastarSobreColuna('CONFIRMADA', $event)"
           @dragleave="aoSairColuna('CONFIRMADA')"
           @drop="aoSoltarNaColuna('CONFIRMADA')"
-          :class="colunaArrastandoSobre === 'CONFIRMADA' ? 'bg-sky-100 ring-2 ring-sky-400 border-dashed border-sky-500' : 'bg-sky-50/70 border-sky-200/80'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'CONFIRMADA' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-sky-500 space-y-3 w-[272px] shrink-0 transition-colors"
         >
-          <div class="flex items-center justify-between pb-2 border-b border-sky-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-sky-950">2. Confirmada</h3>
-            </div>
-            <span class="bg-sky-200/70 text-sky-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <h3 class="text-sm font-semibold text-slate-900">Confirmadas</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaConfirmadas.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaConfirmadas.length === 0" class="text-center py-8 text-sky-400 text-xs border border-dashed border-sky-200 rounded-xl">
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaConfirmadas.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
               Nenhuma OS nesta etapa
             </div>
 
-            <div 
-              v-for="os in listaConfirmadas" 
+            <div
+              v-for="os in listaConfirmadas"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'CONFIRMADA', $event)"
               @dragend="finalizarArrasto"
-              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100'"
-              class="bg-white rounded-xl p-3.5 border border-sky-200 shadow-sm hover:shadow-md hover:border-sky-400 transition cursor-grab active:cursor-grabbing space-y-2.5 select-none"
+              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100'"
+              class="bg-white rounded p-3 border border-slate-200 shadow-sm hover:border-slate-300 transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-sky-100 text-sky-900 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-900">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                <span class="text-[10px] text-slate-400 font-mono">{{ formatarDataCurta(os.dataEntrada || os.DataEntrada) }}</span>
+                <span class="text-xs text-slate-500 tabular-nums">{{ formatarDataCurta(os.dataEntrada || os.DataEntrada) }}</span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
-                <p class="text-[10px] text-slate-400 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
+                <p class="text-sm font-medium text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
+                <p class="text-xs text-slate-500 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
               </div>
 
-              <div class="text-[11px] text-slate-600 bg-sky-50/50 p-2 rounded-lg border border-sky-100 space-y-0.5">
+              <div class="text-xs text-slate-600 space-y-0.5">
                 <p v-if="os.armacaoDescricao || os.ArmacaoDescricao" class="truncate">
-                  👓 <span class="font-medium">{{ os.armacaoDescricao || os.ArmacaoDescricao }}</span>
+                   <span>{{ os.armacaoDescricao || os.ArmacaoDescricao }}</span>
                 </p>
                 <p v-if="os.lenteDescricao || os.LenteDescricao" class="truncate">
-                  🔬 <span class="font-medium">{{ os.lenteDescricao || os.LenteDescricao }}</span>
+                   <span>{{ os.lenteDescricao || os.LenteDescricao }}</span>
                 </p>
               </div>
 
-              <!-- Ações da Coluna 2 -->
-              <div class="pt-2 flex flex-col gap-1.5">
-                <button 
-                  @click="abrirModalPedirLente(os)" 
-                  class="w-full bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition shadow-sm flex items-center justify-center gap-1"
+              <!-- Ações da coluna 2 -->
+              <div class="pt-1 space-y-1.5">
+                <button
+                  @click="abrirModalPedirLente(os)"
+                  class="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-3 rounded transition-colors"
                 >
-                  <span>📦</span> Pedir Lente ao Lab
+Pedir lente ao laboratório
                 </button>
-                <button 
-                  @click="moverDiretoMontagem(os.id || os.Id)" 
-                  class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold py-1 px-2 rounded-lg transition border border-slate-200 flex items-center justify-center gap-1"
-                >
-                  <span>🔧</span> Direto p/ Montagem
-                </button>
-                <div class="flex items-center gap-1.5">
-                  <button 
-                    @click="abrirModalWhatsApp(os, 'cadastro')" 
-                    class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold py-1 rounded-lg transition flex items-center justify-center gap-1"
+                <div class="flex items-center justify-end flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+                  <button
+                    @click="moverDiretoMontagem(os.id || os.Id)"
+                    class="text-slate-600 hover:text-slate-900 hover:underline"
+                    title="Mover direto para montagem, sem pedido de lente"
                   >
-                    <span>💬</span> WhatsApp
+Direto para montagem
                   </button>
-                  <button 
-                    @click="abrirDetalhesOS(os)" 
-                    class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold transition"
+                  <button
+                    @click="abrirModalWhatsApp(os, 'cadastro')"
+                    class="text-slate-600 hover:text-slate-900 hover:underline"
                   >
-                    🔍
+WhatsApp
                   </button>
+                  <button
+                    @click="abrirDetalhesOS(os)"
+                    class="text-marca-700 hover:text-marca-800 hover:underline"
+                  >Detalhes</button>
                 </div>
               </div>
             </div>
@@ -351,94 +324,89 @@
         </div>
 
         <!-- COLUNA 3: AGUARDANDO LENTE -->
-        <div 
+        <div
           @dragover.prevent="aoArrastarSobreColuna('AGUARDANDO_LENTE', $event)"
           @dragleave="aoSairColuna('AGUARDANDO_LENTE')"
           @drop="aoSoltarNaColuna('AGUARDANDO_LENTE')"
-          :class="colunaArrastandoSobre === 'AGUARDANDO_LENTE' ? 'bg-purple-100 ring-2 ring-purple-400 border-dashed border-purple-500' : 'bg-purple-50/70 border-purple-200/80'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'AGUARDANDO_LENTE' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-amber-500 space-y-3 w-[272px] shrink-0 transition-colors"
         >
-          <div class="flex items-center justify-between pb-2 border-b border-purple-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-purple-500"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-purple-950">3. Aguard. Lente</h3>
-            </div>
-            <span class="bg-purple-200/70 text-purple-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <h3 class="text-sm font-semibold text-slate-900">Aguardando lente</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaAguardandoLente.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaAguardandoLente.length === 0" class="text-center py-8 text-purple-400 text-xs border border-dashed border-purple-200 rounded-xl">
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaAguardandoLente.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
               Nenhuma OS aguardando lente
             </div>
 
-            <div 
-              v-for="os in listaAguardandoLente" 
+            <div
+              v-for="os in listaAguardandoLente"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'AGUARDANDO_LENTE', $event)"
               @dragend="finalizarArrasto"
               :class="[
-                cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100',
-                obterStatusPrevisaoLente(os.dataPrevisaoLente || os.DataPrevisaoLente) === 'HOJE' ? 'border-amber-400 ring-2 ring-amber-200' : (obterStatusPrevisaoLente(os.dataPrevisaoLente || os.DataPrevisaoLente) === 'ATRASADA' ? 'border-rose-400 ring-2 ring-rose-200' : 'border-purple-200')
+                cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100',
+                obterStatusPrevisaoLente(os.dataPrevisaoLente || os.DataPrevisaoLente) === 'HOJE' ? 'border-amber-400' : (obterStatusPrevisaoLente(os.dataPrevisaoLente || os.DataPrevisaoLente) === 'ATRASADA' ? 'border-red-400' : 'border-slate-200 hover:border-slate-300')
               ]"
-              class="bg-white rounded-xl p-3.5 border shadow-sm hover:shadow-md hover:border-purple-400 transition cursor-grab active:cursor-grabbing space-y-2.5 select-none"
+              class="bg-white rounded p-3 border shadow-sm transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-purple-100 text-purple-900 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-900">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                
-                <!-- Badge de Previsão de Lente -->
-                <span 
+
+                <!-- Previsão da lente -->
+                <span
                   :class="obterClasseBadgePrevisao(os.dataPrevisaoLente || os.DataPrevisaoLente)"
-                  class="text-[9px] font-bold px-1.5 py-0.5 rounded border uppercase"
+                  class="text-xs font-medium px-1.5 py-0.5 rounded tabular-nums"
                 >
                   {{ obterTextoBadgePrevisao(os.dataPrevisaoLente || os.DataPrevisaoLente) }}
                 </span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
-                <p class="text-[10px] text-slate-400 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
+                <p class="text-sm font-medium text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
+                <p class="text-xs text-slate-500 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
               </div>
 
-              <div class="text-[11px] text-purple-950 bg-purple-50/50 p-2 rounded-lg border border-purple-100 space-y-0.5">
-                <p class="truncate font-medium">🔬 {{ os.lenteDescricao || os.LenteDescricao || 'Lente de Laboratório' }}</p>
-                <p class="text-[10px] text-purple-700 font-mono">
-                  📅 Previsão: <b>{{ formatarDataBR(os.dataPrevisaoLente || os.DataPrevisaoLente) }}</b>
+              <div class="text-xs text-slate-600 space-y-0.5">
+                <p class="truncate">{{ os.lenteDescricao || os.LenteDescricao || 'Lente de laboratório' }}</p>
+                <p class="tabular-nums">
+                  Previsão: <span class="font-medium text-slate-900">{{ formatarDataBR(os.dataPrevisaoLente || os.DataPrevisaoLente) }}</span>
                 </p>
               </div>
 
-              <!-- Ações da Coluna 3 -->
-              <div class="pt-2 flex flex-col gap-1.5">
-                <button 
-                  @click="marcarLenteChegou(os.id || os.Id)" 
-                  class="w-full bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition shadow-sm flex items-center justify-center gap-1"
+              <!-- Ações da coluna 3 -->
+              <div class="pt-1 space-y-1.5">
+                <button
+                  @click="marcarLenteChegou(os.id || os.Id)"
+                  class="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-3 rounded transition-colors"
                 >
-                  <span>✓</span> Lente Chegou (Montar)
+                  Lente chegou
                 </button>
-                <div class="flex items-center gap-1.5">
-                  <button 
-                    @click="abrirModalPedirLente(os)" 
-                    class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold py-1 rounded-lg transition border border-slate-200"
-                    title="Ajustar data prevista"
+                <div class="flex items-center justify-end flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+                  <button
+                    @click="abrirModalPedirLente(os)"
+                    class="text-slate-600 hover:text-slate-900 hover:underline"
+                    title="Alterar data prevista"
                   >
-                    ✏️ Data
+                    Alterar previsão
                   </button>
-                  <button 
-                    @click="abrirModalWhatsApp(os, 'cadastro')" 
-                    class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-[10px] font-bold py-1 rounded-lg transition flex items-center justify-center gap-1"
+                  <button
+                    @click="abrirModalWhatsApp(os, 'cadastro')"
+                    class="text-slate-600 hover:text-slate-900 hover:underline"
                   >
-                    <span>💬</span> Zap
+WhatsApp
                   </button>
-                  <button 
-                    @click="abrirDetalhesOS(os)" 
-                    class="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[10px] font-bold transition"
-                  >
-                    🔍
-                  </button>
+                  <button
+                    @click="abrirDetalhesOS(os)"
+                    class="text-marca-700 hover:text-marca-800 hover:underline"
+                  >Detalhes</button>
                 </div>
               </div>
             </div>
@@ -446,53 +414,50 @@
         </div>
 
         <!-- COLUNA 4: EM MONTAGEM -->
-        <div 
+        <div
           @dragover.prevent="aoArrastarSobreColuna('EM_MONTAGEM', $event)"
           @dragleave="aoSairColuna('EM_MONTAGEM')"
           @drop="aoSoltarNaColuna('EM_MONTAGEM')"
-          :class="colunaArrastandoSobre === 'EM_MONTAGEM' ? 'bg-indigo-100 ring-2 ring-indigo-400 border-dashed border-indigo-500' : 'bg-indigo-50/70 border-indigo-200/80'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'EM_MONTAGEM' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-slate-600 space-y-3 w-[272px] shrink-0 transition-colors"
         >
-          <div class="flex items-center justify-between pb-2 border-b border-indigo-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-500"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-indigo-950">4. Em Montagem</h3>
-            </div>
-            <span class="bg-indigo-200/70 text-indigo-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <h3 class="text-sm font-semibold text-slate-900">Em montagem</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaEmMontagem.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaEmMontagem.length === 0" class="text-center py-8 text-indigo-400 text-xs border border-dashed border-indigo-200 rounded-xl">
-              Nenhuma OS na bancada
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaEmMontagem.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
+              Nenhuma OS em montagem
             </div>
 
-            <div 
-              v-for="os in listaEmMontagem" 
+            <div
+              v-for="os in listaEmMontagem"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'EM_MONTAGEM', $event)"
               @dragend="finalizarArrasto"
-              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100'"
-              class="bg-white rounded-xl p-3.5 border border-indigo-200 shadow-sm hover:shadow-md hover:border-indigo-400 transition cursor-grab active:cursor-grabbing space-y-2.5 select-none"
+              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100'"
+              class="bg-white rounded p-3 border border-slate-200 shadow-sm hover:border-slate-300 transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-indigo-100 text-indigo-900 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-900">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                <span class="text-[10px] text-indigo-700 font-bold bg-indigo-50 px-1.5 py-0.5 rounded border border-indigo-100">
-                  Na Bancada
+                <span class="text-xs text-slate-500">
+                  Na bancada
                 </span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
-                <p class="text-[10px] text-slate-400 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
+                <p class="text-sm font-medium text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
+                <p class="text-xs text-slate-500 truncate">Vendedora: {{ os.vendedorNome || os.VendedorNome }}</p>
               </div>
 
-              <!-- Especificações rápidas da receita para o montador -->
-              <div v-if="os.receita || os.Receita" class="text-[10px] bg-slate-900 text-white p-2 rounded-lg font-mono space-y-0.5">
+              <!-- Resumo da receita para o montador -->
+              <div v-if="os.receita || os.Receita" class="text-xs bg-slate-50 border border-slate-200 text-slate-800 p-2 rounded tabular-nums space-y-0.5">
                 <div class="flex justify-between">
                   <span>OD: {{ os.receita?.odEsferico || os.Receita?.odEsferico || 0 }} {{ os.receita?.odCilindrico || os.Receita?.odCilindrico || '' }}</span>
                   <span v-if="os.receita?.odEixo || os.Receita?.odEixo">Eixo: {{ os.receita?.odEixo || os.Receita?.odEixo }}°</span>
@@ -501,197 +466,198 @@
                   <span>OE: {{ os.receita?.oeEsferico || os.Receita?.oeEsferico || 0 }} {{ os.receita?.oeCilindrico || os.Receita?.oeCilindrico || '' }}</span>
                   <span v-if="os.receita?.oeEixo || os.Receita?.oeEixo">Eixo: {{ os.receita?.oeEixo || os.Receita?.oeEixo }}°</span>
                 </div>
-                <div v-if="os.receita?.adicao || os.Receita?.adicao" class="text-teal-300 font-bold">
+                <div v-if="os.receita?.adicao || os.Receita?.adicao" class="font-medium text-slate-900">
                   Adição: +{{ os.receita?.adicao || os.Receita?.adicao }}
                 </div>
               </div>
 
-              <!-- Ações da Coluna 4 -->
-              <div class="pt-2 flex flex-col gap-1.5">
-                <button 
-                  @click="concluirMontagem(os.id || os.Id)" 
-                  class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition shadow-sm flex items-center justify-center gap-1"
+              <!-- Ações da coluna 4 -->
+              <div class="pt-1 space-y-1.5">
+                <button
+                  @click="concluirMontagem(os.id || os.Id)"
+                  class="w-full bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-3 rounded transition-colors"
                 >
-                  <span>👓</span> Pronto p/ Retirada
+Pronta para retirada
                 </button>
-                <button 
-                  @click="abrirDetalhesOS(os)" 
-                  class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold py-1 px-2 rounded-lg transition border border-slate-200 flex items-center justify-center gap-1"
-                >
-                  <span>🔍</span> Ver Receita Completa
-                </button>
+                <div class="flex items-center justify-end text-xs font-medium">
+                  <button
+                    @click="abrirDetalhesOS(os)"
+                    class="text-marca-700 hover:text-marca-800 hover:underline"
+                  >
+Ver receita completa
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- COLUNA 5: OS PRONTA (COM WHATSAPP) -->
-        <div 
+        <!-- COLUNA 5: PRONTA (AVISO PELO WHATSAPP) -->
+        <div
           @dragover.prevent="aoArrastarSobreColuna('PRONTA', $event)"
           @dragleave="aoSairColuna('PRONTA')"
           @drop="aoSoltarNaColuna('PRONTA')"
-          :class="colunaArrastandoSobre === 'PRONTA' ? 'bg-emerald-100 ring-2 ring-emerald-400 border-dashed border-emerald-500' : 'bg-emerald-50/70 border-emerald-200/80'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'PRONTA' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-emerald-500 space-y-3 w-[272px] shrink-0 transition-colors"
         >
-          <div class="flex items-center justify-between pb-2 border-b border-emerald-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-emerald-950">5. OS Pronta</h3>
-            </div>
-            <span class="bg-emerald-200/70 text-emerald-900 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+          <div class="flex items-center justify-between pb-2 border-b border-slate-200">
+            <h3 class="text-sm font-semibold text-slate-900">Prontas</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaProntas.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaProntas.length === 0" class="text-center py-8 text-emerald-400 text-xs border border-dashed border-emerald-200 rounded-xl">
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaProntas.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
               Nenhuma OS aguardando retirada
             </div>
 
-            <div 
-              v-for="os in listaProntas" 
+            <div
+              v-for="os in listaProntas"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'PRONTA', $event)"
               @dragend="finalizarArrasto"
-              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100'"
-              class="bg-white rounded-xl p-3.5 border border-emerald-300 shadow-sm hover:shadow-md hover:border-emerald-500 transition cursor-grab active:cursor-grabbing space-y-2.5 select-none"
+              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100'"
+              class="bg-white rounded p-3 border border-slate-200 shadow-sm hover:border-slate-300 transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-emerald-100 text-emerald-900 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-900">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                
-                <!-- Badge de Notificação do WhatsApp -->
-                <span 
-                  v-if="os.whatsAppNotificadoPronto || os.WhatsAppNotificadoPronto" 
-                  class="text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 px-1.5 py-0.5 rounded font-bold"
-                  title="Cliente já foi avisado via WhatsApp"
+
+                <!-- Situação do aviso pelo WhatsApp -->
+                <span
+                  v-if="os.whatsAppNotificadoPronto || os.WhatsAppNotificadoPronto"
+                  class="rounded px-1.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-800"
+                  title="Cliente já foi avisado pelo WhatsApp"
                 >
-                  ✓ Zap Enviado
+                  Cliente avisado
                 </span>
-                <span 
-                  v-else 
-                  class="text-[9px] bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded font-bold animate-pulse"
-                  title="Avisar cliente via WhatsApp"
+                <span
+                  v-else
+                  class="rounded px-1.5 py-0.5 text-xs font-medium bg-amber-50 text-amber-800"
+                  title="Cliente ainda não foi avisado pelo WhatsApp"
                 >
-                  📲 Avisar Cliente
+                  Não avisado
                 </span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
-                <p class="text-[10px] text-slate-400 truncate">Telefone: {{ os.clienteTelefone || os.ClienteTelefone || 'Sem tel.' }}</p>
+                <p class="text-sm font-medium text-slate-900 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
+                <p class="text-xs text-slate-500 truncate tabular-nums">Telefone: {{ os.clienteTelefone || os.ClienteTelefone || 'Sem telefone' }}</p>
               </div>
 
-              <!-- Status Financeiro da Retirada -->
-              <div 
-                :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-emerald-50 border-emerald-200 text-emerald-900'"
-                class="p-2 rounded-lg border text-xs font-mono space-y-0.5"
+              <!-- Situação financeira da retirada -->
+              <div
+                :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'border-slate-100 text-slate-800' : 'border-slate-100 text-slate-800'"
+                class="pt-2 border-t text-xs tabular-nums space-y-0.5"
               >
-                <div class="flex justify-between items-center text-[10px] uppercase font-bold text-slate-500">
-                  <span>Situação:</span>
-                  <span :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'text-amber-700' : 'text-emerald-700'">
-                    {{ (os.valorRestante || os.ValorRestante || 0) > 0 ? 'Saldo Pendente' : '100% Quitado' }}
+                <div class="flex justify-between items-center text-slate-600">
+                  <span>Situação</span>
+                  <span :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'text-amber-800 font-medium' : 'text-emerald-700 font-medium'">
+                    {{ (os.valorRestante || os.ValorRestante || 0) > 0 ? 'Saldo pendente' : 'Quitado' }}
                   </span>
                 </div>
-                <div class="flex justify-between items-center font-bold">
+                <div class="flex justify-between items-center">
                   <span>Total: {{ formatarMoeda(os.valorTotal || os.ValorTotal) }}</span>
-                  <span :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'text-rose-600 font-black' : 'text-emerald-600'">
-                    {{ (os.valorRestante || os.ValorRestante || 0) > 0 ? `Pagar: ${formatarMoeda(os.valorRestante || os.ValorRestante)}` : 'R$ 0,00' }}
+                  <span :class="(os.valorRestante || os.ValorRestante || 0) > 0 ? 'text-red-700 font-medium' : 'text-emerald-700'">
+                    {{ (os.valorRestante || os.ValorRestante || 0) > 0 ? `A receber: ${formatarMoeda(os.valorRestante || os.ValorRestante)}` : 'R$ 0,00' }}
                   </span>
                 </div>
               </div>
 
-              <!-- Ações da Coluna 5 -->
-              <div class="pt-2 flex flex-col gap-1.5">
-                
-                <!-- BOTÃO DESTACADO DE WHATSAPP -->
-                <button 
-                  @click="abrirModalWhatsApp(os, 'pronto')" 
-                  class="w-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-black py-2 px-3 rounded-lg transition shadow-md flex items-center justify-center gap-1.5 active:scale-95"
-                >
-                  <span>📱</span> Avisar via WhatsApp
-                </button>
+              <!-- Ações da coluna 5 -->
+              <div class="pt-1 space-y-1.5">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <!-- Aviso pelo WhatsApp -->
+                  <button
+                    @click="abrirModalWhatsApp(os, 'pronto')"
+                    class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-2 rounded transition-colors"
+                    title="Avisar o cliente pelo WhatsApp"
+                  >
+Avisar cliente
+                  </button>
 
-                <!-- BOTÃO ENTREGAR / QUITAR -->
-                <button 
-                  @click="abrirModalEntrega(os)" 
-                  class="w-full bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold py-1.5 px-3 rounded-lg transition flex items-center justify-center gap-1"
-                >
-                  <span>🎁</span> Entregar ao Cliente
-                </button>
+                  <!-- Entregar e quitar -->
+                  <button
+                    @click="abrirModalEntrega(os)"
+                    class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-800 text-xs font-medium py-1.5 px-2 rounded transition-colors"
+                    title="Registrar entrega ao cliente"
+                  >
+Entregar
+                  </button>
+                </div>
 
-                <button 
-                  @click="abrirDetalhesOS(os)" 
-                  class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 text-[10px] font-bold py-1 rounded-lg transition"
-                >
-                  🔍 Ver Detalhes
-                </button>
+                <div class="flex items-center justify-end text-xs font-medium">
+                  <button
+                    @click="abrirDetalhesOS(os)"
+                    class="text-marca-700 hover:text-marca-800 hover:underline"
+                  >
+                    Detalhes
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- COLUNA 6: OS ENTREGUE -->
-        <div 
+        <!-- COLUNA 6: ENTREGUE -->
+        <div
           @dragover.prevent="aoArrastarSobreColuna('ENTREGUE', $event)"
           @dragleave="aoSairColuna('ENTREGUE')"
           @drop="aoSoltarNaColuna('ENTREGUE')"
-          :class="colunaArrastandoSobre === 'ENTREGUE' ? 'bg-slate-200 ring-2 ring-slate-400 border-dashed border-slate-500' : 'bg-slate-50 border-slate-200'"
-          class="rounded-2xl p-3.5 border space-y-3 min-w-[250px] transition-all duration-200"
+          :class="colunaArrastandoSobre === 'ENTREGUE' ? 'bg-marca-50 border-marca-400 border-dashed' : 'bg-slate-50 border-slate-200'"
+          class="rounded-md p-3 border border-t-2 border-t-slate-300 space-y-3 w-[272px] shrink-0 transition-colors"
         >
           <div class="flex items-center justify-between pb-2 border-b border-slate-200">
-            <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
-              <h3 class="text-xs font-black uppercase tracking-wider text-slate-700">6. Entregue</h3>
-            </div>
-            <span class="bg-slate-200 text-slate-700 text-[11px] font-mono font-bold px-2 py-0.5 rounded-full">
+            <h3 class="text-sm font-semibold text-slate-900">Entregues</h3>
+            <span class="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium text-slate-700 tabular-nums">
               {{ listaEntregues.length }}
             </span>
           </div>
 
-          <div class="space-y-3 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
-            <div v-if="listaEntregues.length === 0" class="text-center py-8 text-slate-400 text-xs border border-dashed border-slate-200 rounded-xl">
+          <div class="space-y-2 min-h-[150px] max-h-[75vh] overflow-y-auto pr-1 custom-scrollbar">
+            <div v-if="listaEntregues.length === 0" class="text-center py-8 text-slate-500 text-xs border border-dashed border-slate-300 rounded">
               Nenhuma OS entregue recentemente
             </div>
 
-            <div 
-              v-for="os in listaEntregues" 
+            <div
+              v-for="os in listaEntregues"
               :key="os.id || os.Id"
               draggable="true"
               @dragstart="iniciarArrasto(os, 'ENTREGUE', $event)"
               @dragend="finalizarArrasto"
-              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40 scale-95' : 'opacity-100'"
-              class="bg-white rounded-xl p-3.5 border border-slate-200 shadow-sm opacity-90 hover:opacity-100 transition cursor-grab active:cursor-grabbing space-y-2 select-none"
+              :class="cardSendoArrastado?.id === (os.id || os.Id) ? 'opacity-40' : 'opacity-100'"
+              class="bg-white rounded p-3 border border-slate-200 hover:border-slate-300 transition-colors cursor-grab active:cursor-grabbing space-y-2 select-none"
             >
               <div class="flex items-start justify-between gap-1">
-                <span class="font-mono text-xs font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
+                <span class="tabular-nums text-sm font-semibold text-slate-700">
                   #{{ os.numeroOS || os.NumeroOS }}
                 </span>
-                <span class="text-[10px] text-emerald-700 font-bold bg-emerald-50 px-1.5 py-0.5 rounded border border-emerald-100">
-                  ✓ Entregue
+                <span class="rounded px-1.5 py-0.5 text-xs font-medium bg-emerald-50 text-emerald-800">
+                  Entregue
                 </span>
               </div>
 
               <div>
-                <p class="text-xs font-bold text-slate-800 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
-                <p class="text-[10px] text-slate-400 truncate">
-                  Retirado em: {{ formatarDataBR(os.dataEntregaReal || os.DataEntregaReal || os.dataQuitacao || os.DataQuitacao) }}
+                <p class="text-sm font-medium text-slate-800 truncate">{{ os.clienteNome || os.ClienteNome }}</p>
+                <p class="text-xs text-slate-500 truncate tabular-nums">
+                  Retirada em: {{ formatarDataBR(os.dataEntregaReal || os.DataEntregaReal || os.dataQuitacao || os.DataQuitacao) }}
                 </p>
               </div>
 
-              <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100 font-mono">
-                <span class="text-slate-400 text-[10px]">Total:</span>
-                <span class="font-bold text-slate-900">{{ formatarMoeda(os.valorTotal || os.ValorTotal) }}</span>
+              <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-100 tabular-nums">
+                <span class="text-slate-500">Total</span>
+                <span class="font-medium text-slate-900">{{ formatarMoeda(os.valorTotal || os.ValorTotal) }}</span>
               </div>
 
-              <div class="pt-1">
-                <button 
-                  @click="abrirDetalhesOS(os)" 
-                  class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-bold py-1 rounded-lg transition"
+              <div class="flex items-center justify-end text-xs font-medium">
+                <button
+                  @click="abrirDetalhesOS(os)"
+                  class="text-marca-700 hover:text-marca-800 hover:underline"
                 >
-                  🔍 Detalhes da OS
+                  Detalhes
                 </button>
               </div>
             </div>
@@ -701,65 +667,65 @@
       </div>
 
       <!-- ========================================================================= -->
-      <!-- MODAL: PEDIR LENTE / DEFINIR DATA PREVISTA -->
+      <!-- MODAL: PEDIDO DE LENTE / DATA PREVISTA -->
       <!-- ========================================================================= -->
-      <div v-if="modalPedirLenteAberto" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div v-if="modalPedirLenteAberto" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md max-w-md w-full p-5 space-y-4 shadow-lg border border-slate-200">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 class="text-base font-black text-slate-900">📦 Pedido de Lente ao Laboratório</h3>
-              <p class="text-xs text-slate-500">OS #{{ osSelecionada?.numeroOS || osSelecionada?.NumeroOS }} • {{ osSelecionada?.clienteNome || osSelecionada?.ClienteNome }}</p>
+              <h3 class="text-base font-semibold text-slate-900">Pedido de lente ao laboratório</h3>
+              <p class="text-xs text-slate-600 tabular-nums">OS #{{ osSelecionada?.numeroOS || osSelecionada?.NumeroOS }} · {{ osSelecionada?.clienteNome || osSelecionada?.ClienteNome }}</p>
             </div>
-            <button @click="modalPedirLenteAberto = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            <button @click="modalPedirLenteAberto = false" class="text-slate-500 hover:text-slate-900 text-xl leading-none px-1" title="Fechar">×</button>
           </div>
 
-          <div class="space-y-3">
-            <div class="bg-purple-50 p-3 rounded-xl border border-purple-100 text-xs text-purple-950">
-              <p class="font-bold">🔬 Lente:</p>
-              <p class="text-purple-800">{{ osSelecionada?.lenteDescricao || osSelecionada?.LenteDescricao || 'Lentes de Grau' }}</p>
+          <div class="space-y-4 text-sm">
+            <div>
+              <span class="block text-xs font-medium text-slate-600 mb-1">Lente</span>
+              <p class="text-slate-900">{{ osSelecionada?.lenteDescricao || osSelecionada?.LenteDescricao || 'Lentes de grau' }}</p>
             </div>
 
             <div>
-              <label class="block text-xs font-bold uppercase text-slate-700 tracking-wider mb-1.5">
-                Data Estimada de Chegada da Lente na Ótica *
+              <label class="block text-xs font-medium text-slate-600 mb-1">
+                Previsão de chegada na ótica *
               </label>
-              <input 
-                v-model="dataPrevisaoInput" 
-                type="date" 
-                class="w-full rounded-xl border-slate-200 text-sm focus:border-purple-500 focus:ring-purple-500 font-mono"
+              <input
+                v-model="dataPrevisaoInput"
+                type="date"
+                class="w-full rounded border-slate-300 text-sm focus:border-marca-600 focus:ring-marca-600 tabular-nums"
                 required
               />
             </div>
 
             <!-- Atalhos de data -->
             <div>
-              <p class="text-[10px] font-bold uppercase text-slate-400 mb-1">Previsão Rápida:</p>
+              <p class="text-xs font-medium text-slate-600 mb-1">Atalhos</p>
               <div class="flex flex-wrap gap-1.5">
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   @click="definirAtalhoData(2)"
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition"
+                  class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-2.5 py-1 rounded tabular-nums transition-colors"
                 >
                   +2 dias
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   @click="definirAtalhoData(3)"
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition"
+                  class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-2.5 py-1 rounded tabular-nums transition-colors"
                 >
                   +3 dias
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   @click="definirAtalhoData(5)"
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition"
+                  class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-2.5 py-1 rounded tabular-nums transition-colors"
                 >
                   +5 dias
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   @click="definirAtalhoData(7)"
-                  class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs px-2.5 py-1 rounded-lg font-mono font-bold transition"
+                  class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium px-2.5 py-1 rounded tabular-nums transition-colors"
                 >
                   +7 dias
                 </button>
@@ -767,96 +733,93 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            <button 
-              @click="modalPedirLenteAberto = false" 
-              class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <button
+              @click="modalPedirLenteAberto = false"
+              class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
             >
               Cancelar
             </button>
-            <button 
-              @click="salvarPedidoLente" 
+            <button
+              @click="salvarPedidoLente"
               :disabled="salvandoFluxo || !dataPrevisaoInput"
-              class="bg-purple-600 hover:bg-purple-700 disabled:bg-slate-300 text-white font-bold text-xs py-2.5 px-5 rounded-xl transition shadow-md"
+              class="bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
             >
-              <span v-if="salvandoFluxo">Gravando...</span>
-              <span v-else>Confirmar Pedido de Lente</span>
+              <span v-if="salvandoFluxo">Salvando...</span>
+              <span v-else>Confirmar pedido</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- ========================================================================= -->
-      <!-- MODAL: DISPARO / PRÉVIA DE WHATSAPP -->
+      <!-- MODAL: MENSAGEM DE WHATSAPP -->
       <!-- ========================================================================= -->
-      <div v-if="modalWhatsAppAberto" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-lg w-full p-6 space-y-4 shadow-2xl border border-slate-100">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-            <div class="flex items-center gap-2.5">
-              <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-lg">💬</span>
-              <div>
-                <h3 class="text-base font-black text-slate-900">
-                  {{ tipoWhatsAppAtual === 'pronto' ? 'Avisar Cliente: Óculos Pronto' : 'WhatsApp de Boas-Vindas' }}
-                </h3>
-                <p class="text-xs text-slate-500">OS #{{ infoWhatsApp?.numeroOS }} • {{ infoWhatsApp?.clienteNome }}</p>
-              </div>
+      <div v-if="modalWhatsAppAberto" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md max-w-lg w-full p-5 space-y-4 shadow-lg border border-slate-200">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-3">
+            <div>
+              <h3 class="text-base font-semibold text-slate-900">
+                {{ tipoWhatsAppAtual === 'pronto' ? 'Avisar cliente: óculos pronto' : 'Mensagem de boas-vindas' }}
+              </h3>
+              <p class="text-xs text-slate-600 tabular-nums">OS #{{ infoWhatsApp?.numeroOS }} · {{ infoWhatsApp?.clienteNome }}</p>
             </div>
-            <button @click="modalWhatsAppAberto = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            <button @click="modalWhatsAppAberto = false" class="text-slate-500 hover:text-slate-900 text-xl leading-none px-1" title="Fechar">×</button>
           </div>
 
-          <div v-if="carregandoWhatsApp" class="py-12 text-center text-slate-400 text-sm">
-            Gerando mensagem personalizada...
+          <div v-if="carregandoWhatsApp" class="py-12 text-center text-slate-500 text-sm">
+            Gerando mensagem...
           </div>
 
           <div v-else class="space-y-3">
             <div>
-              <label class="block text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">
-                Destinatário (WhatsApp do Cliente)
+              <label class="block text-xs font-medium text-slate-600 mb-1">
+                WhatsApp do cliente
               </label>
               <div class="flex items-center gap-2">
-                <input 
-                  v-model="infoWhatsApp.telefone" 
-                  type="text" 
-                  class="w-full rounded-xl border-slate-200 text-xs font-mono focus:border-emerald-500 focus:ring-emerald-500" 
-                  placeholder="DDD + Número (ex: 5511999999999)"
+                <input
+                  v-model="infoWhatsApp.telefone"
+                  type="text"
+                  class="w-full rounded border-slate-300 text-sm tabular-nums focus:border-marca-600 focus:ring-marca-600"
+                  placeholder="DDI + DDD + número (ex.: 5511999999999)"
                 />
               </div>
             </div>
 
             <div>
-              <label class="block text-[10px] font-bold uppercase text-slate-400 tracking-wider mb-1">
-                Pré-visualização do Texto
+              <label class="block text-xs font-medium text-slate-600 mb-1">
+                Mensagem
               </label>
-              <textarea 
-                v-model="infoWhatsApp.mensagem" 
-                rows="7" 
-                class="w-full rounded-xl border-slate-200 text-xs font-sans leading-relaxed focus:border-emerald-500 focus:ring-emerald-500 bg-slate-50 p-3"
+              <textarea
+                v-model="infoWhatsApp.mensagem"
+                rows="7"
+                class="w-full rounded border-slate-300 text-sm leading-relaxed focus:border-marca-600 focus:ring-marca-600 p-3"
               ></textarea>
             </div>
           </div>
 
-          <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-3 border-t border-slate-100">
-            <button 
-              @click="copiarTextoWhatsApp" 
-              class="w-full sm:w-auto px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs rounded-xl transition"
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2 pt-3 border-t border-slate-200">
+            <button
+              @click="copiarTextoWhatsApp"
+              class="w-full sm:w-auto bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
             >
-              📋 Copiar Texto
+              Copiar texto
             </button>
 
             <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
-              <button 
-                @click="modalWhatsAppAberto = false" 
-                class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+              <button
+                @click="modalWhatsAppAberto = false"
+                class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
               >
                 Fechar
               </button>
-              <a 
-                :href="gerarLinkWhatsAppAtual()" 
-                target="_blank" 
+              <a
+                :href="gerarLinkWhatsAppAtual()"
+                target="_blank"
                 @click="registrarEnvioWhatsApp"
-                class="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs py-2.5 px-6 rounded-xl transition shadow-md flex items-center justify-center gap-2"
+                class="w-full sm:w-auto bg-marca-700 hover:bg-marca-800 text-white text-sm font-medium px-4 py-2 rounded transition-colors text-center"
               >
-                <span>📱</span> Abrir no WhatsApp
+Abrir no WhatsApp
               </a>
             </div>
           </div>
@@ -866,31 +829,31 @@
       <!-- ========================================================================= -->
       <!-- MODAL: QUITAÇÃO NA RETIRADA E ENTREGA -->
       <!-- ========================================================================= -->
-      <div v-if="modalEntregaAberto" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-md w-full p-6 space-y-4 shadow-2xl border border-slate-100">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div v-if="modalEntregaAberto" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md max-w-md w-full p-5 space-y-4 shadow-lg border border-slate-200">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 class="text-base font-black text-slate-900">🎁 Entregar Óculos ao Cliente</h3>
-              <p class="text-xs text-slate-500">OS #{{ osSelecionada?.numeroOS || osSelecionada?.NumeroOS }} • {{ osSelecionada?.clienteNome || osSelecionada?.ClienteNome }}</p>
+              <h3 class="text-base font-semibold text-slate-900">Entregar óculos ao cliente</h3>
+              <p class="text-xs text-slate-600 tabular-nums">OS #{{ osSelecionada?.numeroOS || osSelecionada?.NumeroOS }} · {{ osSelecionada?.clienteNome || osSelecionada?.ClienteNome }}</p>
             </div>
-            <button @click="modalEntregaAberto = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            <button @click="modalEntregaAberto = false" class="text-slate-500 hover:text-slate-900 text-xl leading-none px-1" title="Fechar">×</button>
           </div>
 
           <div class="space-y-4">
-            
-            <!-- Quadro Financeiro -->
-            <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-2">
-              <div class="flex justify-between text-xs">
-                <span class="text-slate-500">Valor Total da OS:</span>
-                <span class="font-bold text-slate-900 font-mono">{{ formatarMoeda(osSelecionada?.valorTotal || osSelecionada?.ValorTotal) }}</span>
+
+            <!-- Valores -->
+            <div class="space-y-1.5 text-sm">
+              <div class="flex justify-between">
+                <span class="text-slate-600">Valor total da OS</span>
+                <span class="font-medium text-slate-900 tabular-nums">{{ formatarMoeda(osSelecionada?.valorTotal || osSelecionada?.ValorTotal) }}</span>
               </div>
-              <div class="flex justify-between text-xs">
-                <span class="text-slate-500">Já Quitado na Emissão:</span>
-                <span class="font-bold text-emerald-600 font-mono">{{ formatarMoeda((osSelecionada?.valorTotal || osSelecionada?.ValorTotal || 0) - (osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0)) }}</span>
+              <div class="flex justify-between">
+                <span class="text-slate-600">Já pago</span>
+                <span class="font-medium text-slate-900 tabular-nums">{{ formatarMoeda((osSelecionada?.valorTotal || osSelecionada?.ValorTotal || 0) - (osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0)) }}</span>
               </div>
-              <div class="flex justify-between text-sm font-bold pt-2 border-t border-slate-200">
-                <span class="text-slate-800">Saldo a Quitar Agora:</span>
-                <span :class="(osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0) > 0 ? 'text-rose-600 font-black' : 'text-emerald-600 font-mono'">
+              <div class="flex justify-between pt-2 border-t border-slate-200">
+                <span class="font-medium text-slate-900">Saldo a receber agora</span>
+                <span :class="(osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0) > 0 ? 'text-red-700 font-semibold tabular-nums' : 'text-emerald-700 font-semibold tabular-nums'">
                   {{ formatarMoeda(osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0) }}
                 </span>
               </div>
@@ -899,27 +862,27 @@
             <!-- Se houver saldo a pagar -->
             <div v-if="(osSelecionada?.valorRestante || osSelecionada?.ValorRestante || 0) > 0" class="space-y-3">
               <div>
-                <label class="block text-xs font-bold uppercase text-slate-700 tracking-wider mb-1.5">
-                  Forma de Pagamento da Retirada *
+                <label class="block text-xs font-medium text-slate-600 mb-1">
+                  Forma de pagamento *
                 </label>
-                <select 
-                  v-model="formaPagamentoRetirada" 
-                  class="w-full rounded-xl border-slate-200 text-xs focus:border-teal-500 font-bold text-slate-700 bg-slate-50 py-2.5 px-3"
+                <select
+                  v-model="formaPagamentoRetirada"
+                  class="w-full rounded border-slate-300 text-sm text-slate-700 focus:border-marca-600 focus:ring-marca-600 py-2 px-3"
                 >
-                  <option value="DINHEIRO">💵 Dinheiro</option>
-                  <option value="PIX">⚡ PIX</option>
-                  <option value="CARTAO_DEBITO">💳 Cartão de Débito</option>
-                  <option value="CARTAO_CREDITO">💳 Cartão de Crédito</option>
+                  <option value="DINHEIRO">Dinheiro</option>
+                  <option value="PIX">PIX</option>
+                  <option value="CARTAO_DEBITO">Cartão de débito</option>
+                  <option value="CARTAO_CREDITO">Cartão de crédito</option>
                 </select>
               </div>
 
               <div v-if="formaPagamentoRetirada === 'CARTAO_CREDITO'">
-                <label class="block text-xs font-bold uppercase text-slate-700 tracking-wider mb-1">
-                  Parcelas no Crédito
+                <label class="block text-xs font-medium text-slate-600 mb-1">
+                  Parcelas no crédito
                 </label>
-                <select 
-                  v-model="parcelasRetirada" 
-                  class="w-full rounded-xl border-slate-200 text-xs focus:border-teal-500 font-bold"
+                <select
+                  v-model="parcelasRetirada"
+                  class="w-full rounded border-slate-300 text-sm focus:border-marca-600 focus:ring-marca-600"
                 >
                   <option :value="1">1x à vista</option>
                   <option :value="2">2x</option>
@@ -931,95 +894,95 @@
               </div>
             </div>
 
-            <div v-else class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 font-bold text-center">
-              ✓ Esta Ordem de Serviço já está totalmente quitada!
+            <div v-else class="p-3 bg-emerald-50 rounded text-sm text-emerald-800">
+              Esta OS já está quitada.
             </div>
           </div>
 
-          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-            <button 
-              @click="modalEntregaAberto = false" 
-              class="px-4 py-2 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
+          <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-200">
+            <button
+              @click="modalEntregaAberto = false"
+              class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
             >
               Cancelar
             </button>
-            <button 
-              @click="confirmarEntrega" 
+            <button
+              @click="confirmarEntrega"
               :disabled="salvandoFluxo"
-              class="bg-slate-950 hover:bg-slate-800 disabled:bg-slate-300 text-white font-bold text-xs py-2.5 px-6 rounded-xl transition shadow-md"
+              class="bg-marca-700 hover:bg-marca-800 disabled:opacity-50 text-white text-sm font-medium px-4 py-2 rounded transition-colors"
             >
               <span v-if="salvandoFluxo">Processando...</span>
-              <span v-else>Confirmar Entrega</span>
+              <span v-else>Confirmar entrega</span>
             </button>
           </div>
         </div>
       </div>
 
       <!-- ========================================================================= -->
-      <!-- MODAL: DETALHES COMPLETOS DA OS -->
+      <!-- MODAL: DETALHES DA OS -->
       <!-- ========================================================================= -->
-      <div v-if="modalDetalhesAberto" class="fixed inset-0 bg-slate-950/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl max-w-2xl w-full p-6 space-y-4 shadow-2xl border border-slate-100 max-h-[90vh] overflow-y-auto">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div v-if="modalDetalhesAberto" class="fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-md max-w-2xl w-full p-5 space-y-4 shadow-lg border border-slate-200 max-h-[90vh] overflow-y-auto">
+          <div class="flex items-start justify-between border-b border-slate-200 pb-3">
             <div>
-              <h3 class="text-base font-black text-slate-900">Detalhes da Ordem de Serviço #{{ osDetalhe?.numeroOS || osDetalhe?.NumeroOS }}</h3>
-              <p class="text-xs text-slate-500">Cadastrada em {{ formatarDataBR(osDetalhe?.dataEntrada || osDetalhe?.DataEntrada) }} • Loja {{ osDetalhe?.lojaVenda || osDetalhe?.LojaVenda || 'Matriz' }}</p>
+              <h3 class="text-base font-semibold text-slate-900 tabular-nums">OS #{{ osDetalhe?.numeroOS || osDetalhe?.NumeroOS }}</h3>
+              <p class="text-xs text-slate-600">Cadastrada em {{ formatarDataBR(osDetalhe?.dataEntrada || osDetalhe?.DataEntrada) }} · Loja {{ osDetalhe?.lojaVenda || osDetalhe?.LojaVenda || 'Matriz' }}</p>
             </div>
-            <button @click="modalDetalhesAberto = false" class="text-slate-400 hover:text-slate-600 text-xl font-bold">✕</button>
+            <button @click="modalDetalhesAberto = false" class="text-slate-500 hover:text-slate-900 text-xl leading-none px-1" title="Fechar">×</button>
           </div>
 
-          <div class="space-y-4 text-xs">
-            
-            <!-- Dados do Cliente -->
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200">
-              <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[10px] mb-2">👤 Cliente</h4>
-              <div class="grid grid-cols-2 gap-2">
-                <p><b>Nome:</b> {{ osDetalhe?.clienteNome || osDetalhe?.ClienteNome }}</p>
-                <p><b>Telefone / Zap:</b> {{ osDetalhe?.clienteTelefone || osDetalhe?.ClienteTelefone || 'Não informado' }}</p>
-                <p><b>CPF:</b> {{ osDetalhe?.clienteCpf || osDetalhe?.ClienteCpf || 'Não informado' }}</p>
-                <p><b>Vendedora:</b> {{ osDetalhe?.vendedorNome || osDetalhe?.VendedorNome }}</p>
+          <div class="space-y-4 text-sm">
+
+            <!-- Cliente -->
+            <div>
+              <h4 class="font-semibold text-slate-900 mb-1.5">Cliente</h4>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1">
+                <p><span class="text-slate-600">Nome:</span> {{ osDetalhe?.clienteNome || osDetalhe?.ClienteNome }}</p>
+                <p><span class="text-slate-600">Telefone:</span> <span class="tabular-nums">{{ osDetalhe?.clienteTelefone || osDetalhe?.ClienteTelefone || 'Não informado' }}</span></p>
+                <p><span class="text-slate-600">CPF:</span> <span class="tabular-nums">{{ osDetalhe?.clienteCpf || osDetalhe?.ClienteCpf || 'Não informado' }}</span></p>
+                <p><span class="text-slate-600">Vendedora:</span> {{ osDetalhe?.vendedorNome || osDetalhe?.VendedorNome }}</p>
               </div>
             </div>
 
-            <!-- Produtos -->
-            <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200 space-y-1.5">
-              <h4 class="font-bold text-slate-800 uppercase tracking-wider text-[10px] mb-1">👓 Itens do Pedido</h4>
-              <p><b>Armação:</b> {{ osDetalhe?.armacaoDescricao || osDetalhe?.ArmacaoDescricao || 'Armação do Cliente / Manual' }}</p>
-              <p><b>Lente:</b> {{ osDetalhe?.lenteDescricao || osDetalhe?.LenteDescricao || 'Lentes de Grau' }}</p>
-              <p v-if="osDetalhe?.observacoes || osDetalhe?.Observacoes"><b>Observações:</b> {{ osDetalhe?.observacoes || osDetalhe?.Observacoes }}</p>
+            <!-- Itens -->
+            <div class="pt-4 border-t border-slate-200 space-y-1">
+              <h4 class="font-semibold text-slate-900 mb-1.5">Itens</h4>
+              <p><span class="text-slate-600">Armação:</span> {{ osDetalhe?.armacaoDescricao || osDetalhe?.ArmacaoDescricao || 'Armação do cliente' }}</p>
+              <p><span class="text-slate-600">Lente:</span> {{ osDetalhe?.lenteDescricao || osDetalhe?.LenteDescricao || 'Lentes de grau' }}</p>
+              <p v-if="osDetalhe?.observacoes || osDetalhe?.Observacoes"><span class="text-slate-600">Observações:</span> {{ osDetalhe?.observacoes || osDetalhe?.Observacoes }}</p>
             </div>
 
-            <!-- Receita Óptica -->
-            <div v-if="osDetalhe?.receita || osDetalhe?.Receita" class="bg-slate-900 text-white p-4 rounded-xl font-mono space-y-2">
-              <h4 class="font-bold text-teal-400 uppercase tracking-wider text-[10px]">🔬 Especificações de Grau</h4>
+            <!-- Receita -->
+            <div v-if="osDetalhe?.receita || osDetalhe?.Receita" class="pt-4 border-t border-slate-200 tabular-nums space-y-2">
+              <h4 class="font-semibold text-slate-900">Receita</h4>
               <div class="grid grid-cols-2 gap-4">
-                <div class="bg-slate-800 p-2.5 rounded-lg">
-                  <p class="text-teal-300 font-bold border-b border-slate-700 pb-1 mb-1">Olho Direito (OD)</p>
-                  <p>Esférico: {{ osDetalhe.receita?.odEsferico || osDetalhe.Receita?.odEsferico || '0.00' }}</p>
-                  <p>Cilíndrico: {{ osDetalhe.receita?.odCilindrico || osDetalhe.Receita?.odCilindrico || '0.00' }}</p>
-                  <p>Eixo: {{ osDetalhe.receita?.odEixo || osDetalhe.Receita?.odEixo || '0' }}°</p>
+                <div class="space-y-0.5">
+                  <p class="font-medium text-slate-700 border-b border-slate-100 pb-1 mb-1">Olho direito (OD)</p>
+                  <p><span class="text-slate-600">Esférico:</span> {{ osDetalhe.receita?.odEsferico || osDetalhe.Receita?.odEsferico || '0.00' }}</p>
+                  <p><span class="text-slate-600">Cilíndrico:</span> {{ osDetalhe.receita?.odCilindrico || osDetalhe.Receita?.odCilindrico || '0.00' }}</p>
+                  <p><span class="text-slate-600">Eixo:</span> {{ osDetalhe.receita?.odEixo || osDetalhe.Receita?.odEixo || '0' }}°</p>
                 </div>
-                <div class="bg-slate-800 p-2.5 rounded-lg">
-                  <p class="text-teal-300 font-bold border-b border-slate-700 pb-1 mb-1">Olho Esquerdo (OE)</p>
-                  <p>Esférico: {{ osDetalhe.receita?.oeEsferico || osDetalhe.Receita?.oeEsferico || '0.00' }}</p>
-                  <p>Cilíndrico: {{ osDetalhe.receita?.oeCilindrico || osDetalhe.Receita?.oeCilindrico || '0.00' }}</p>
-                  <p>Eixo: {{ osDetalhe.receita?.oeEixo || osDetalhe.Receita?.oeEixo || '0' }}°</p>
+                <div class="space-y-0.5">
+                  <p class="font-medium text-slate-700 border-b border-slate-100 pb-1 mb-1">Olho esquerdo (OE)</p>
+                  <p><span class="text-slate-600">Esférico:</span> {{ osDetalhe.receita?.oeEsferico || osDetalhe.Receita?.oeEsferico || '0.00' }}</p>
+                  <p><span class="text-slate-600">Cilíndrico:</span> {{ osDetalhe.receita?.oeCilindrico || osDetalhe.Receita?.oeCilindrico || '0.00' }}</p>
+                  <p><span class="text-slate-600">Eixo:</span> {{ osDetalhe.receita?.oeEixo || osDetalhe.Receita?.oeEixo || '0' }}°</p>
                 </div>
               </div>
-              <p v-if="osDetalhe.receita?.adicao || osDetalhe.Receita?.adicao" class="text-teal-300 font-bold">
-                Adição Perto: +{{ osDetalhe.receita?.adicao || osDetalhe.Receita?.adicao }}
+              <p v-if="osDetalhe.receita?.adicao || osDetalhe.Receita?.adicao" class="text-slate-900">
+                <span class="text-slate-600">Adição:</span> +{{ osDetalhe.receita?.adicao || osDetalhe.Receita?.adicao }}
               </p>
             </div>
 
-            <!-- Financeiro -->
-            <div class="bg-teal-50 p-3.5 rounded-xl border border-teal-200 flex items-center justify-between font-mono">
+            <!-- Valores -->
+            <div class="pt-4 border-t border-slate-200 flex items-center justify-between tabular-nums">
               <div>
-                <span class="text-[10px] font-bold uppercase text-teal-800">Total Líquido:</span>
-                <p class="text-base font-black text-teal-950">{{ formatarMoeda(osDetalhe?.valorTotal || osDetalhe?.ValorTotal) }}</p>
+                <span class="text-xs text-slate-600">Total</span>
+                <p class="text-base font-semibold text-slate-900">{{ formatarMoeda(osDetalhe?.valorTotal || osDetalhe?.ValorTotal) }}</p>
               </div>
               <div class="text-right">
-                <span class="text-[10px] font-bold uppercase text-teal-800">Saldo Restante:</span>
-                <p :class="(osDetalhe?.valorRestante || osDetalhe?.ValorRestante || 0) > 0 ? 'text-rose-600 font-black' : 'text-emerald-700 font-bold'" class="text-base">
+                <span class="text-xs text-slate-600">Saldo restante</span>
+                <p :class="(osDetalhe?.valorRestante || osDetalhe?.ValorRestante || 0) > 0 ? 'text-red-700 font-semibold' : 'text-emerald-700 font-semibold'" class="text-base">
                   {{ formatarMoeda(osDetalhe?.valorRestante || osDetalhe?.ValorRestante || 0) }}
                 </p>
               </div>
@@ -1027,10 +990,10 @@
 
           </div>
 
-          <div class="flex justify-end pt-2 border-t border-slate-100">
-            <button 
-              @click="modalDetalhesAberto = false" 
-              class="bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs py-2 px-6 rounded-xl transition"
+          <div class="flex justify-end pt-3 border-t border-slate-200">
+            <button
+              @click="modalDetalhesAberto = false"
+              class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors"
             >
               Fechar
             </button>
@@ -1256,15 +1219,15 @@ const obterStatusPrevisaoLente = (dataPrevisaoStr) => {
 
 const obterClasseBadgePrevisao = (dataPrevisaoStr) => {
   const status = obterStatusPrevisaoLente(dataPrevisaoStr)
-  if (status === 'HOJE') return 'bg-amber-100 text-amber-900 border-amber-300 font-black animate-pulse'
-  if (status === 'ATRASADA') return 'bg-rose-100 text-rose-900 border-rose-300 font-black'
-  return 'bg-purple-100 text-purple-900 border-purple-200'
+  if (status === 'HOJE') return 'bg-amber-50 text-amber-800'
+  if (status === 'ATRASADA') return 'bg-red-50 text-red-800'
+  return 'bg-slate-100 text-slate-700'
 }
 
 const obterTextoBadgePrevisao = (dataPrevisaoStr) => {
   const status = obterStatusPrevisaoLente(dataPrevisaoStr)
-  if (status === 'HOJE') return '⚡ Chega Hoje'
-  if (status === 'ATRASADA') return '⚠️ Atrasada'
+  if (status === 'HOJE') return 'Chega hoje'
+  if (status === 'ATRASADA') return 'Atrasada'
   return formatarDataCurta(dataPrevisaoStr)
 }
 
@@ -1300,12 +1263,12 @@ const limparFiltros = () => {
 
 const filtrarApenasLentesHoje = () => {
   filtroBusca.value = ''
-  alert('Exibindo ordens com previsão de lentes para hoje na coluna "Aguardando Lente"!')
+  alert('As OS com lente prevista para hoje estão destacadas na coluna "Aguardando lente".')
 }
 
 const filtrarApenasLentesAtrasadas = () => {
   filtroBusca.value = ''
-  alert('Exibindo ordens com previsão atrasada na coluna "Aguardando Lente"!')
+  alert('As OS com lente atrasada estão destacadas na coluna "Aguardando lente".')
 }
 
 // 1. AÇÃO: Confirmar OS
@@ -1355,7 +1318,7 @@ const salvarPedidoLente = async () => {
 
 // Mover Direto Montagem (quando não precisa pedir ao laboratório)
 const moverDiretoMontagem = async (id) => {
-  if (!confirm('Deseja mover esta OS diretamente para a fila de Montagem?')) return
+  if (!confirm('Mover esta OS direto para montagem?')) return
   try {
     salvandoFluxo.value = true
     await axios.post(`/ordens/alterar-status/${id}?novoStatus=EM_MONTAGEM`)
@@ -1383,7 +1346,7 @@ const marcarLenteChegou = async (id) => {
 
 // 4. AÇÃO: Concluir Montagem
 const concluirMontagem = async (id) => {
-  if (!confirm('Montagem concluída com sucesso? A OS será marcada como PRONTA para retirada.')) return
+  if (!confirm('Concluir a montagem? A OS será marcada como pronta para retirada.')) return
   try {
     salvandoFluxo.value = true
     await axios.post(`/ordens/concluir-montagem/${id}`)
@@ -1427,7 +1390,7 @@ const gerarLinkWhatsAppAtual = () => {
 
 const copiarTextoWhatsApp = () => {
   navigator.clipboard.writeText(infoWhatsApp.value.mensagem || '')
-  alert('Mensagem copiada para a área de transferência!')
+  alert('Mensagem copiada.')
 }
 
 const registrarEnvioWhatsApp = async () => {

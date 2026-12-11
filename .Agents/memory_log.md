@@ -582,3 +582,15 @@ Este documento atua como o registro de **Memória Incremental** do projeto RETSY
 ### 6. Validação
 - `dotnet build` 0 erros; `dotnet test` 58/58 (novos: `IsolamentoGlobalTests`, `MeioParEWhatsAppAutomacaoTests`); `npm run build` ok.
 - E2E sobre cópia local do backup (migrations aplicadas na cópia): Admin/Vendedor/Admin filial/ótica independente/Dono/Sistema; contagens de OS e clientes por loja idênticas ao banco; bloqueios por perfil; desativação e rebaixamento valendo na hora; emissão de OS com meio par, edição, entrega, PDV, edição de cliente; worker enviando OS_PRONTA via webhook local.
+
+
+## [LOG-015] - 2026-12-11: Reformulação visual — fim da "cara de IA" (AI slop)
+- **Autor/Agente**: Claude Code (Opus 5.5)
+- **Contexto & Solicitante**: o usuário achou o front com cara de sistema gerado por IA (muitos ícones/emojis, fonte padrão, quadradinhos) e pediu um visual mais humano e tradicional, sem perder funcionalidades, com documentação para os próximos desenvolvimentos.
+- **Pesquisa**: Anthropic (frontend design skill), 925 Studios, Kosta Canatselis, catálogo Pixelslop e DEV.to — links em `docs/design-system.md`.
+- **Auditoria antes**: 899 cores de destaque variadas, 551 `font-mono`, 496 textos de 8–11px, 428 `uppercase`, 391 `rounded-2xl/full`, 286 emojis, 210 `font-black`, ~70 blur/pulse/sombras fortes.
+- **Decisões**: fonte Source Sans 3 auto-hospedada; uma cor de destaque `marca` (petróleo, evolução do teal original) + neutros slate + cores só para status; raio 4–6px; rótulos em caixa normal; sem emojis; menu lateral só texto (definido como dados no `AuthenticatedLayout`); cabeçalho branco; textos diretos ("Ordens de serviço", "Nova OS", "Resumo da loja").
+- **Execução**: transformação mecânica das classes/emojis em todos os `.vue` + acabamento manual por tela (4 frentes) com conferência de que diretivas/handlers/bindings ficaram idênticos.
+- **Guarda-corpo**: `RETSYS.Web/scripts/verificar-design.mjs` roda no `npm run build` e falha o build se os padrões proibidos voltarem. Regras em `docs/design-system.md`, `.Agents/frontend_guidelines.md`, `AGENTS.md`, `CLAUDE.md`.
+- **Bugs pré-existentes corrigidos no caminho**: Dashboard lia props em PascalCase e mostrava listas/gráfico vazios; seletor de status da lista de OS não tinha a opção `EM_ABERTO` (aparecia em branco); colunas do Quadro de OS se sobrepunham em telas de notebook; status crus (`EM_ABERTO`, `PAGO`) agora passam por `utils/status.js`.
+- **Validação**: build com verificador OK; 58/58 testes; E2E de isolamento/permissões e de fluxos de escrita sobre cópia local do backup; conferência visual de login, início, OS (lista, nova, quadro), configurações e menu no celular.
