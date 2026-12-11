@@ -17,7 +17,7 @@ registrando o pagamento manualmente, como sempre.
 
 | Recurso | Como funciona | Requer |
 |---|---|---|
-| **Pix na tela (automático)** | QR Code + copia e cola; quando o cliente paga, a baixa é automática | Conta Mercado Pago conectada |
+| **Pix na tela (automático)** | QR Code + copia e cola (API de Orders, validade 30 min); quando o cliente paga, a baixa é automática e o código E2E do Pix fica guardado | Conta Mercado Pago conectada |
 | **Link de pagamento** | Link (Checkout Pro) para mandar no WhatsApp; Pix ou cartão em até 12x (configurável) | Conta Mercado Pago conectada |
 | **Maquininha Point** | O valor vai direto para a Point do balcão; aprovação volta sozinha para o sistema | Conta conectada + Point vinculada |
 | **Pix pela chave da loja** | BR Code gerado com a chave Pix da ótica; gratuito; o atendente confirma no extrato | Só a chave Pix (sem Mercado Pago) |
@@ -39,10 +39,11 @@ O que a baixa faz (regra única em `RETSYS.Infrastructure/Pagamentos/RegistroRec
 ### 1. Criar a aplicação no Mercado Pago Developers
 1. Entre em <https://www.mercadopago.com.br/developers/panel/app> com a **sua** conta Mercado Pago
    (a conta do RETSYS; pode ser pessoa física).
-2. **Criar aplicação** → nome "RETSYS". Ao escolher o produto, marque pagamentos online
-   (Checkout Pro / Checkout Transparente com Pix) e **Mercado Pago Point** (maquininha).
-   > Se o painel não deixar a mesma aplicação atender online e Point, comece pelos pagamentos online;
-   > a maquininha pode ser habilitada depois na mesma aplicação em "Editar aplicação".
+2. **Criar aplicação** → **"Criar no painel de integração"** (não use "Criar com IA") → nome "RETSYS".
+   - **Solução**: **Checkout Transparente**.
+   - **Tipo de API**: **API de Orders** (a "API de Payments" está marcada como "será descontinuada").
+   - O link de pagamento (Checkout Pro) e a maquininha Point funcionam com as mesmas credenciais: o token que
+     cada ótica gera ao conectar é da conta dela e vale para essas APIs.
 3. Em **Credenciais de produção** clique em "Ativar credenciais" (pede ramo de atividade e site:
    use `https://wo-retsys.tech`). Anote o **Client ID** e o **Client Secret**.
    **Nunca** use o seu Access Token pessoal no sistema: cada ótica usa o dela.
@@ -56,7 +57,8 @@ Na aplicação → **Editar aplicação** → **Configurações avançadas**:
 ### 3. Configurar o Webhook (notificações)
 Na aplicação → **Webhooks** → **Configurar notificações** → modo **produção**:
 - **URL**: `https://wo-retsys.tech/api/webhooks/mercadopago`
-- **Eventos**: **Pagamentos** e **Order (Mercado Pago)** (este é obrigatório para a maquininha Point).
+- **Eventos**: **Order (Mercado Pago)** (obrigatório: Pix na tela e maquininha só notificam por ele) e
+  **Pagamentos** (usado pelo link de pagamento).
 - Salve e copie a **assinatura secreta** gerada.
 
 ### 4. Cadastrar os segredos no GitHub (o deploy leva para o servidor)
@@ -114,9 +116,12 @@ Depois do próximo push na `main`, o botão "Conectar com Mercado Pago" aparece 
 | Modal "Cobrar" (reutilizado em todas as telas) | `RETSYS.Web/Frontend/Shared/ModalCobranca.vue` |
 
 Endpoints do Mercado Pago usados (conferidos na documentação oficial e no SDK .NET oficial v3.8.0, dez/2026):
-`/authorization` + `POST /oauth/token` (com PKCE), `GET /users/me`, `POST/GET /v1/payments` (Pix),
-`GET /v1/payments/search`, `POST /v1/payments/{id}/refunds`, `POST /checkout/preferences`,
-`GET /terminals/v1/list`, `PATCH /terminals/v1/setup`, `POST/GET /v1/orders` (Point), `/cancel`, `/refund`.
+`/authorization` + `POST /oauth/token` (com PKCE), `GET /users/me`,
+`POST/GET /v1/orders` — **Pix** (`type: "online"`, `payment_method {id: "pix", type: "bank_transfer"}`) e **Point**
+(`type: "point"`) —, `POST /v1/orders/{id}/cancel`, `POST /v1/orders/{id}/refund`,
+`POST /checkout/preferences` + `GET /v1/payments/search` (link de pagamento), `GET /terminals/v1/list`,
+`PATCH /terminals/v1/setup`. Pix criados antes da migração para Orders (se houver) continuam sendo consultados,
+cancelados e estornados pela API de Payments.
 
 ## Segurança
 
@@ -133,7 +138,12 @@ Endpoints do Mercado Pago usados (conferidos na documentação oficial e no SDK 
 
 ## Pontos em aberto (validar no primeiro uso real)
 
-- O campo exato do **NSU** no Mercado Pago não é documentado com esse nome; o RETSYS guarda
-  `transaction_details.acquirer_reference` (pagamentos) e o `reference_id` do pagamento da order (Point).
+- O campo exato do **NSU** no Mercado Pago não é documentado com esse nome. O RETSYS guarda: no Pix, o
+  **E2E id** (`payment_method.e2e_id`); na maquininha, o `reference_id` do pagamento da order; no link,
+  `transaction_details.acquirer_reference`.
+- A referência da API de Orders cita `shipment.address` como obrigatório para Pix, mas os exemplos oficiais
+  criam Pix sem ele. O RETSYS não envia; se a API recusar no primeiro uso real, acrescentar.
+- O link de pagamento (Checkout Pro) ainda localiza o pagamento pela busca de payments; se o Mercado Pago
+  migrar o Checkout Pro para Orders, ajustar `BuscarPagamentoPorReferenciaAsync`.
 - Se a aplicação não puder atender Point e online ao mesmo tempo, crie uma segunda aplicação para Point
   (o código suporta um único Client ID hoje — ajustar se for o caso).

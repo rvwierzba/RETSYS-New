@@ -56,6 +56,36 @@ namespace RETSYS.Tests.Web
             Assert.DoesNotContain("SEGREDO", url);
         }
 
+        private static System.Text.Json.Nodes.JsonNode Order(string status, string detalhe, string? e2e = null) =>
+            System.Text.Json.Nodes.JsonNode.Parse(
+                "{ \"id\":\"ORD01\", \"status\":\"" + status + "\", \"status_detail\":\"" + detalhe + "\", \"external_reference\":\"RETSYS-abc\"," +
+                " \"total_paid_amount\":\"50.00\", \"last_updated_date\":\"2026-12-11T18:00:00.000Z\"," +
+                " \"transactions\":{\"payments\":[{\"id\":\"PAY01\",\"amount\":\"50.00\",\"paid_amount\":\"50.00\",\"status\":\"" + status + "\"," +
+                " \"payment_method\":{\"id\":\"pix\",\"type\":\"bank_transfer\"" + (e2e != null ? ",\"e2e_id\":\"" + e2e + "\"" : "") + "}}]} }")!;
+
+        [Theory]
+        [InlineData("action_required", "waiting_transfer", "PENDENTE")]
+        [InlineData("processing", "in_process", "PENDENTE")]
+        [InlineData("processed", "accredited", "APROVADA")]
+        [InlineData("canceled", "expired", "EXPIRADA")]
+        [InlineData("failed", "expired", "EXPIRADA")]
+        [InlineData("canceled", "canceled_transaction", "CANCELADA")]
+        [InlineData("failed", "rejected_by_issuer", "RECUSADA")]
+        [InlineData("refunded", "refunded", "ESTORNADA")]
+        public void OrderDoPix_StatusMapeado(string status, string detalhe, string esperado) =>
+            Assert.Equal(esperado, ClienteMercadoPago.MapearOrder(Order(status, detalhe)).StatusRetsys);
+
+        [Fact]
+        public void OrderDoPixPaga_GuardaE2eEValor()
+        {
+            var s = ClienteMercadoPago.MapearOrder(Order("processed", "accredited", "E1234567820261211180000"));
+            Assert.Equal("E1234567820261211180000", s.Nsu);
+            Assert.Equal(50m, s.ValorPago);
+            Assert.Equal("bank_transfer", s.TipoPagamento);
+            Assert.Equal("RETSYS-abc", s.ExternalReference);
+            Assert.Equal(new DateTime(2026, 12, 11, 18, 0, 0, DateTimeKind.Utc), s.AprovadoEm);
+        }
+
         [Fact]
         public void QrCode_EhPngValido()
         {

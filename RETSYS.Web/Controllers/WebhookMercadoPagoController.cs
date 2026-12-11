@@ -75,7 +75,7 @@ namespace RETSYS.Web.Controllers
             {
                 var token = await _cobrancas.TokenDaOticaAsync(cfg, ct);
                 var situacao = tipo == "order"
-                    ? await _mp.ConsultarCobrancaMaquininhaAsync(token, dataId, ct)
+                    ? await _mp.ConsultarOrderAsync(token, dataId, ct)
                     : await _mp.ConsultarPagamentoAsync(token, dataId, ct);
 
                 var cobrancaId = ServicoCobrancas.IdDaReferencia(situacao.ExternalReference);

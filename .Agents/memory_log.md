@@ -612,3 +612,9 @@ Este documento atua como o registro de **Memória Incremental** do projeto RETSY
 - **Infra**: chaves de Data Protection persistidas no banco (deploy não desloga mais e tokens continuam legíveis); `docker-compose` passou a repassar o `.env` ao container (antes nenhuma variável chegava — nem as do Spotify); deploy.yml grava os secrets `MERCADOPAGO_*`.
 - **Correções de passagem**: Pix antigo do caixa (OpenPix) estava morto (backend nunca gerava o QR) — removido; editar a OS recalculava o saldo e "ressuscitava" valores já recebidos — agora preserva o recebido.
 - **Validação**: 76 testes unitários; E2E de 55 checagens contra um simulador local da API do Mercado Pago (OAuth/PKCE/state forjado, Pix chave e MP, link + webhook assinado/repetido/inválido, Point, venda balcão, cancelamento, estorno, permissões e isolamento entre óticas), rodado do zero num banco novo.
+
+
+## [LOG-018] - 2026-12-11: Pix migrado para a API de Orders do Mercado Pago
+- **Contexto**: ao criar a aplicação, o painel do Mercado Pago marcou a "API de Payments" como "será descontinuada". O usuário escolheu Checkout Transparente + API de Orders.
+- **Mudança**: Pix na tela passou de `POST /v1/payments` para `POST /v1/orders` (`type: online`, valores em texto, `expiration_time` PT30M no pagamento, sem notification_url — confirmação pelo webhook do painel, evento "Order", identificado pelo `user_id`). Consulta/cancelamento/estorno de Pix e Point unificados (`ConsultarOrderAsync`, `CancelarOrderAsync`, `EstornarOrderAsync`, `MapearOrder`). E2E do Pix guardado como comprovante. Compatibilidade mantida para Pix antigos (id numérico → Payments).
+- **Validação**: 85 testes unitários (novos casos de status de order); E2E completo do zero contra o simulador (que agora valida as regras documentadas da order online).

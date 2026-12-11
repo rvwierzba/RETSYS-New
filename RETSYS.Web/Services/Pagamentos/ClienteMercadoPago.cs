@@ -135,28 +135,55 @@ namespace RETSYS.Web.Services.Pagamentos
 
         // ------------------------------------------------------------------ Pix na tela
 
+        /// <summary>
+        /// Pix pela API de Orders (type "online"), a API atual do Mercado Pago — a de Payments será descontinuada.
+        /// Não há notification_url por order: a confirmação chega pelo webhook do painel (evento "Order") ou pela consulta.
+        /// </summary>
         public async Task<(string Id, string CopiaECola, string? QrBase64, string? Ticket)> CriarPixAsync(
-            string token, decimal valor, string descricao, string referencia, string emailPagador, string? cpf,
-            string? notificationUrl, DateTime expiraEm, string chaveIdempotencia, CancellationToken ct)
+            string token, decimal valor, string descricao, string referencia, string emailPagador, string? nomePagador,
+            int minutosValidade, string chaveIdempotencia, CancellationToken ct)
         {
+            var valorTexto = Math.Round(valor, 2).ToString("0.00", CultureInfo.InvariantCulture);
+            var pagador = new JsonObject { ["email"] = emailPagador };
+            if (!string.IsNullOrWhiteSpace(nomePagador)) pagador["first_name"] = Corta(nomePagador.Trim().Split(' ')[0], 60);
+
             var corpo = new JsonObject
             {
-                ["transaction_amount"] = Math.Round(valor, 2),
-                ["description"] = Corta(descricao, 250),
-                ["payment_method_id"] = "pix",
+                ["type"] = "online",
+                ["processing_mode"] = "automatic",
+                ["total_amount"] = valorTexto,
                 ["external_reference"] = referencia,
-                ["date_of_expiration"] = DataMp(expiraEm),
-                ["payer"] = PagadorJson(emailPagador, cpf),
+                ["description"] = Corta(descricao, 150),
+                ["payer"] = pagador,
+                ["transactions"] = new JsonObject
+                {
+                    ["payments"] = new JsonArray(new JsonObject
+                    {
+                        ["amount"] = valorTexto,
+                        ["payment_method"] = new JsonObject { ["id"] = "pix", ["type"] = "bank_transfer" },
+                        ["expiration_time"] = $"PT{Math.Max(30, minutosValidade)}M"
+                    })
+                }
             };
-            if (notificationUrl != null) corpo["notification_url"] = notificationUrl;
 
-            var r = await EnviarAsync(HttpMethod.Post, "/v1/payments", token, corpo, chaveIdempotencia, ct);
-            var td = r?["point_of_interaction"]?["transaction_data"];
-            var copia = td?["qr_code"]?.GetValue<string>() ?? throw new ErroMercadoPago(502, "O Mercado Pago não devolveu o código Pix.");
-            var b64 = td?["qr_code_base64"]?.GetValue<string>();
+            var r = await EnviarAsync(HttpMethod.Post, "/v1/orders", token, corpo, chaveIdempotencia, ct);
+            var id = Texto(r, "id") ?? throw new ErroMercadoPago(502, "O Mercado Pago não devolveu a cobrança Pix.");
+
+            // A criação pode ser assíncrona (status "processing" ainda sem o QR): consulta de novo por alguns segundos
+            for (int tentativa = 0; tentativa < 5 && MetodoDoPrimeiroPagamento(r)?["qr_code"] == null; tentativa++)
+            {
+                await Task.Delay(1000, ct);
+                r = await EnviarAsync(HttpMethod.Get, $"/v1/orders/{Uri.EscapeDataString(id)}", token, null, null, ct);
+            }
+            var metodo = MetodoDoPrimeiroPagamento(r);
+            var copia = metodo?["qr_code"]?.ToString() ?? throw new ErroMercadoPago(502, "O Mercado Pago não devolveu o código Pix.");
+            var b64 = metodo?["qr_code_base64"]?.ToString();
             if (b64 != null && b64.Contains(',')) b64 = b64[(b64.IndexOf(',') + 1)..];
-            return (Texto(r, "id")!, copia, b64, td?["ticket_url"]?.GetValue<string>());
+            return (id, copia, b64, metodo?["ticket_url"]?.ToString());
         }
+
+        private static JsonNode? MetodoDoPrimeiroPagamento(JsonNode? order) =>
+            order?["transactions"]?["payments"]?.AsArray().FirstOrDefault()?["payment_method"];
 
         // ------------------------------------------------------------------ Link de pagamento (Checkout Pro)
 
@@ -255,33 +282,48 @@ namespace RETSYS.Web.Services.Pagamentos
             return Texto(r, "id") ?? throw new ErroMercadoPago(502, "O Mercado Pago não devolveu a cobrança da maquininha.");
         }
 
-        public async Task<SituacaoPagamento> ConsultarCobrancaMaquininhaAsync(string token, string orderId, CancellationToken ct)
+        /// <summary>Consulta uma order (Pix online ou maquininha Point) e normaliza o status para o RETSYS.</summary>
+        public async Task<SituacaoPagamento> ConsultarOrderAsync(string token, string orderId, CancellationToken ct)
         {
             var r = await EnviarAsync(HttpMethod.Get, $"/v1/orders/{Uri.EscapeDataString(orderId)}", token, null, null, ct);
+            return MapearOrder(r);
+        }
+
+        public static SituacaoPagamento MapearOrder(JsonNode? r)
+        {
             var pag = r?["transactions"]?["payments"]?.AsArray().FirstOrDefault();
-            var status = Texto(r, "status");
+            var status = r?["status"]?.ToString();
+            var detalhe = r?["status_detail"]?.ToString() ?? pag?["status_detail"]?.ToString();
             var mapa = status switch
             {
                 "processed" => "APROVADA",
-                "failed" => "RECUSADA",
-                "canceled" => "CANCELADA",
+                "refunded" or "charged_back" => "ESTORNADA",
+                "canceled" or "failed" when detalhe == "expired" => "EXPIRADA",
                 "expired" => "EXPIRADA",
-                "refunded" => "ESTORNADA",
-                _ => "PENDENTE" // created, at_terminal, action_required
+                "canceled" => "CANCELADA",
+                "failed" => "RECUSADA",
+                _ => "PENDENTE" // created, processing, at_terminal, action_required
             };
             var metodo = pag?["payment_method"];
-            decimal? pago = decimal.TryParse(pag?["paid_amount"]?.ToString() ?? pag?["amount"]?.ToString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : null;
-            return new SituacaoPagamento(mapa, status, Texto(r, "status_detail") ?? pag?["status_detail"]?.ToString(), Texto(r, "external_reference"),
+            var textoPago = pag?["paid_amount"]?.ToString() ?? r?["total_paid_amount"]?.ToString() ?? pag?["amount"]?.ToString();
+            decimal? pago = decimal.TryParse(textoPago, NumberStyles.Any, CultureInfo.InvariantCulture, out var v) ? v : null;
+            DateTime? atualizado = DateTime.TryParse(r?["last_updated_date"]?.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal, out var d)
+                ? DateTime.SpecifyKind(d, DateTimeKind.Utc) : null;
+            // Pix: o comprovante é o end-to-end id (E2E); maquininha: referência do pagamento na adquirente
+            var nsu = metodo?["e2e_id"]?.ToString() ?? pag?["reference_id"]?.ToString();
+            return new SituacaoPagamento(mapa, status, detalhe, r?["external_reference"]?.ToString(),
                 pag?["reference_id"]?.ToString() ?? pag?["id"]?.ToString(), metodo?["type"]?.ToString(), metodo?["id"]?.ToString(),
-                (int?)NumeroNo(metodo?["installments"]), null, pag?["reference_id"]?.ToString(), pag?["card"]?["last_digits"]?.ToString(),
-                mapa == "APROVADA" ? pago : null, mapa == "APROVADA" ? DateTime.UtcNow : null);
+                (int?)NumeroNo(metodo?["installments"]), pag?["authorization_code"]?.ToString(), nsu, pag?["card"]?["last_digits"]?.ToString(),
+                mapa == "APROVADA" ? pago : null, mapa == "APROVADA" ? atualizado ?? DateTime.UtcNow : null);
         }
 
-        public Task CancelarCobrancaMaquininhaAsync(string token, string orderId, string chave, CancellationToken ct) =>
+        /// <summary>Cancela uma order pendente. Na maquininha, permite cancelar mesmo já enviada ao terminal.</summary>
+        public Task CancelarOrderAsync(string token, string orderId, string chave, bool maquininha, CancellationToken ct) =>
             EnviarAsync(HttpMethod.Post, $"/v1/orders/{Uri.EscapeDataString(orderId)}/cancel", token, null, chave, ct,
-                new Dictionary<string, string> { ["x-allow-cancelable-status"] = "at_terminal" });
+                maquininha ? new Dictionary<string, string> { ["x-allow-cancelable-status"] = "at_terminal" } : null);
 
-        public Task EstornarCobrancaMaquininhaAsync(string token, string orderId, string chave, CancellationToken ct) =>
+        /// <summary>Estorno total de uma order (Pix online ou maquininha).</summary>
+        public Task EstornarOrderAsync(string token, string orderId, string chave, CancellationToken ct) =>
             EnviarAsync(HttpMethod.Post, $"/v1/orders/{Uri.EscapeDataString(orderId)}/refund", token, null, chave, ct);
 
         // ------------------------------------------------------------------ Webhook

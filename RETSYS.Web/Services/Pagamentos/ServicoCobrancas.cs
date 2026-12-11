@@ -208,10 +208,10 @@ namespace RETSYS.Web.Services.Pagamentos
                     {
                         cobranca.ExpiraEm = DateTime.UtcNow.Add(ValidadePix);
                         var email = EmailValido(cliente?.Email) ? cliente!.Email!.Trim() : "pagamentos@wo-retsys.tech";
-                        var pix = await _mp.CriarPixAsync(token, cobranca.Valor, cobranca.Descricao, referencia, email, cliente?.CPF,
-                            notificacao, cobranca.ExpiraEm.Value, cobranca.Id.ToString(), ct);
+                        // Pix pela API de Orders (a de Payments está sendo descontinuada pelo Mercado Pago)
+                        var pix = await _mp.CriarPixAsync(token, cobranca.Valor, cobranca.Descricao, referencia, email, cliente?.Nome,
+                            (int)ValidadePix.TotalMinutes, cobranca.Id.ToString(), ct);
                         cobranca.GatewayId = pix.Id;
-                        cobranca.GatewayPagamentoId = pix.Id;
                         cobranca.PixCopiaECola = pix.CopiaECola;
                         cobranca.QrCodeBase64 = pix.QrBase64 ?? QrPng(pix.CopiaECola);
                         break;
@@ -258,9 +258,11 @@ namespace RETSYS.Web.Services.Pagamentos
                 var token = await TokenDaOticaAsync(cfg, ct);
                 SituacaoPagamento? s = c.Meio switch
                 {
-                    MeiosCobranca.Pix => await _mp.ConsultarPagamentoAsync(token, c.GatewayId!, ct),
+                    MeiosCobranca.Pix => EhOrder(c.GatewayId)
+                        ? await _mp.ConsultarOrderAsync(token, c.GatewayId!, ct)
+                        : await _mp.ConsultarPagamentoAsync(token, c.GatewayId!, ct), // Pix criado antes da migração para Orders
                     MeiosCobranca.Link => await _mp.BuscarPagamentoPorReferenciaAsync(token, Referencia(c.Id), ct),
-                    MeiosCobranca.Maquininha => await _mp.ConsultarCobrancaMaquininhaAsync(token, c.GatewayId!, ct),
+                    MeiosCobranca.Maquininha => await _mp.ConsultarOrderAsync(token, c.GatewayId!, ct),
                     _ => null
                 };
                 await AplicarSituacaoAsync(c, s, ct);
@@ -367,7 +369,8 @@ namespace RETSYS.Web.Services.Pagamentos
                 var token = await TokenDaOticaAsync(cfg, ct);
                 try
                 {
-                    if (c.Meio == MeiosCobranca.Maquininha) await _mp.CancelarCobrancaMaquininhaAsync(token, c.GatewayId!, Guid.NewGuid().ToString(), ct);
+                    if (EhOrder(c.GatewayId))
+                        await _mp.CancelarOrderAsync(token, c.GatewayId!, Guid.NewGuid().ToString(), c.Meio == MeiosCobranca.Maquininha, ct);
                     else if (c.Meio == MeiosCobranca.Pix) await _mp.CancelarPagamentoAsync(token, c.GatewayId!, ct);
                 }
                 catch (ErroMercadoPago ex)
@@ -390,7 +393,7 @@ namespace RETSYS.Web.Services.Pagamentos
             {
                 var cfg = await _db.ConfiguracoesLoja.FirstAsync(x => x.OticaId == c.OticaId, ct);
                 var token = await TokenDaOticaAsync(cfg, ct);
-                if (c.Meio == MeiosCobranca.Maquininha) await _mp.EstornarCobrancaMaquininhaAsync(token, c.GatewayId!, Guid.NewGuid().ToString(), ct);
+                if (EhOrder(c.GatewayId)) await _mp.EstornarOrderAsync(token, c.GatewayId!, Guid.NewGuid().ToString(), ct);
                 else await _mp.EstornarPagamentoAsync(token, c.GatewayPagamentoId ?? c.GatewayId!, Guid.NewGuid().ToString(), ct);
             }
 
@@ -434,6 +437,9 @@ namespace RETSYS.Web.Services.Pagamentos
             var baseUrl = _mp.Opcoes.UrlPublica ?? urlBase;
             return baseUrl.StartsWith("https://") ? $"{baseUrl.TrimEnd('/')}/pagamento/concluido" : null;
         }
+
+        /// <summary>Ids de order (API de Orders: Pix online e maquininha) começam com "ORD".</summary>
+        public static bool EhOrder(string? gatewayId) => gatewayId != null && gatewayId.StartsWith("ORD", StringComparison.OrdinalIgnoreCase);
 
         public static string DescricaoMeio(string meio) => meio switch
         {
