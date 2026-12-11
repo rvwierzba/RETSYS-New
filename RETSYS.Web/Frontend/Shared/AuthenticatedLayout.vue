@@ -16,9 +16,8 @@
       ]"
     >
       <div class="flex items-center justify-between px-4 h-14 border-b border-slate-700 shrink-0">
-        <Link href="/dashboard" class="flex items-center gap-2.5">
-          <img :src="'/img/logo-wo.png'" alt="" class="h-7 w-auto object-contain" />
-          <span class="text-base font-semibold text-white">RETSYS</span>
+        <Link href="/dashboard">
+          <MarcaRetsys tamanho="sm" escuro />
         </Link>
         <button
           @click="sidebarMobileAberta = false"
@@ -203,6 +202,7 @@
 import { ref, reactive, watch, onMounted, onUnmounted, computed } from 'vue'
 import { Link, usePage, router } from '@inertiajs/vue3'
 import SpotifyPlayer from './SpotifyPlayer.vue'
+import MarcaRetsys from './MarcaRetsys.vue'
 
 const page = usePage()
 

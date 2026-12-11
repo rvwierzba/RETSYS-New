@@ -28,6 +28,16 @@ export default {
           900: '#163332',
           950: '#0c1f1e',
         },
+        // Turquesa do símbolo WO (logo). Uso restrito à identidade: marca "RETSYS" e página inicial.
+        logo: {
+          50: '#effbf8',
+          100: '#d3f4ec',
+          300: '#7fe0c9',
+          400: '#3fcfb0',
+          500: '#1fb597',
+          600: '#16937c',
+          700: '#157565',
+        },
       },
     },
   },

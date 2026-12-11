@@ -1,9 +1,24 @@
 <template>
-  <div class="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+  <div class="min-h-screen bg-slate-100 lg:grid lg:grid-cols-2">
+    <!-- Painel da marca (telas grandes) -->
+    <aside class="hidden lg:flex flex-col justify-between bg-marca-900 text-marca-100 p-12">
+      <Link href="/"><MarcaRetsys tamanho="lg" escuro /></Link>
+      <div class="max-w-md space-y-4">
+        <p class="text-2xl font-semibold text-white leading-snug">Da receita à entrega dos óculos, a ótica inteira em um só lugar.</p>
+        <ul class="space-y-2 text-marca-100">
+          <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-logo-400 shrink-0"></span>Ordens de serviço, laboratório e entregas</li>
+          <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-logo-400 shrink-0"></span>Caixa, carnê, PIX e comissões</li>
+          <li class="flex gap-3"><span class="mt-2 w-1.5 h-1.5 rounded-full bg-logo-400 shrink-0"></span>Avisos automáticos pelo WhatsApp</li>
+        </ul>
+      </div>
+      <p class="text-sm text-marca-300">Sistema de gestão para óticas</p>
+    </aside>
+
+    <div class="flex items-center justify-center p-4 min-h-screen lg:min-h-0">
     <div class="w-full max-w-sm bg-white rounded-md border border-slate-200 shadow-sm p-6 space-y-5">
 
       <div class="space-y-1">
-        <span class="text-2xl font-semibold text-slate-900">RETSYS</span>
+        <Link href="/" class="lg:hidden"><MarcaRetsys tamanho="lg" /></Link>
         <h2 class="text-base font-semibold text-slate-900">Criar conta</h2>
         <p class="text-sm text-slate-600">Cadastre a ótica e o usuário administrador.</p>
       </div>
@@ -53,11 +68,13 @@
       </div>
 
     </div>
+    </div>
   </div>
 </template>
 
 <script setup>
 import { Link, useForm } from '@inertiajs/vue3'
+import MarcaRetsys from '../../Shared/MarcaRetsys.vue'
 
 // Mantido em PascalCase para conversar perfeitamente com o DtoRegistro do C#
 const form = useForm({

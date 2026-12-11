@@ -594,3 +594,12 @@ Este documento atua como o registro de **Memória Incremental** do projeto RETSY
 - **Guarda-corpo**: `RETSYS.Web/scripts/verificar-design.mjs` roda no `npm run build` e falha o build se os padrões proibidos voltarem. Regras em `docs/design-system.md`, `.Agents/frontend_guidelines.md`, `AGENTS.md`, `CLAUDE.md`.
 - **Bugs pré-existentes corrigidos no caminho**: Dashboard lia props em PascalCase e mostrava listas/gráfico vazios; seletor de status da lista de OS não tinha a opção `EM_ABERTO` (aparecia em branco); colunas do Quadro de OS se sobrepunham em telas de notebook; status crus (`EM_ABERTO`, `PAGO`) agora passam por `utils/status.js`.
 - **Validação**: build com verificador OK; 58/58 testes; E2E de isolamento/permissões e de fluxos de escrita sobre cópia local do backup; conferência visual de login, início, OS (lista, nova, quadro), configurações e menu no celular.
+
+
+## [LOG-016] - 2026-12-11: Página inicial com benefícios, capturas reais e marca RETSYS; correção de instalação nova
+- **Contexto & Solicitante**: o usuário achou a página inicial branca/minimalista demais e pediu mais benefícios, imagens, o logo "RET" + "SYS" diferenciado e mais verde.
+- **Marca**: componente `Shared/MarcaRetsys.vue` (símbolo WO + RET + SYS em turquesa `logo`, cor extraída do símbolo), usado na página inicial, login, cadastro e menu lateral.
+- **Página inicial** (`Pages/Home/LandingPage.vue`): abertura verde-escura com captura do painel, faixa turquesa de ganhos, 4 blocos alternados texto + captura (quadro de OS, receita, tabela de lentes/meio par, gestão), seção de redes de óticas e chamada final. Link "Falar com a equipe" passou a usar o número de suporte (o anterior era `5500000000000`, inválido).
+- **Imagens**: capturas reais em `wwwroot/img/landing/*.webp`, geradas com Edge headless sobre um banco de demonstração **só com dados fictícios** ("Ótica Vista Clara").
+- **Login/cadastro**: painel verde com a marca e três benefícios em telas grandes.
+- **Bug pré-existente encontrado**: em instalação nova a emissão de OS falhava (`column c.Cnpj does not exist`) — nenhuma migration criava `configuracoes_loja.Cnpj` (produção tinha a coluna por ser anterior às migrations). Migration `20261211150644_GarantirCnpjConfiguracaoLoja` com `ADD COLUMN IF NOT EXISTS` (no-op em produção). Comparação modelo × banco novo: era a única coluna faltando.

@@ -35,8 +35,22 @@ função. A pergunta-guia é: **"uma pessoa escolheu isso, ou é o padrão que a
 - Neutros: `slate` (fundo da página `bg-slate-100`, superfícies `bg-white`, bordas `border-slate-200/300`).
 - Cores de **status** só para status: verde (`emerald`) = concluído/pago, âmbar (`amber`) = atenção/pendente,
   vermelho (`red`/`rose`) = erro/atraso/cancelado, azul (`sky`) = informativo. Nunca como decoração.
-- **Proibido:** `indigo`, `purple`, `violet`, `cyan`, `teal` (use `marca`), gradientes, texto com gradiente,
+- **Proibido:** `indigo`, `purple`, `violet`, `cyan`, `teal` (use `marca`; o turquesa do logo é `logo`, só para a marca), gradientes, texto com gradiente,
   brilho/glow, glassmorphism (`backdrop-blur`).
+
+## Marca e página inicial
+
+- O nome do sistema é **RETSYS**. Não escreva o nome solto em telas: use o componente
+  `Frontend/Shared/MarcaRetsys.vue` (símbolo WO + "RET" + "SYS" em turquesa), com `tamanho="sm|md|lg"` e
+  `escuro` sobre fundo escuro.
+- Cor `logo` (turquesa do símbolo WO, em `tailwind.config.js`): **só** para a marca, a página inicial
+  (`Pages/Home/LandingPage.vue`) e o painel lateral do login/cadastro. Dentro do sistema o destaque é `marca`.
+- A página inicial pode ser mais expressiva que o sistema (faixas verde-escuras `bg-marca-900`, faixa
+  `bg-logo-50`), mas segue as mesmas proibições do verificador.
+- **Imagens = capturas reais do sistema**, feitas com um banco de demonstração **com dados fictícios**
+  (nunca com clientes reais), salvas em `wwwroot/img/landing/*.webp` (1440×900, escala 1,5). Ao mudar uma
+  tela importante, refaça a captura correspondente. Use `:src="'/img/...'"` (string ligada) para o Vite não
+  tentar empacotar a imagem.
 
 ## Formas e superfícies
 
