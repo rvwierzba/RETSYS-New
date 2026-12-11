@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - main
+  # Permite reimplantar sem commit (ex.: depois de cadastrar ou trocar um secret)
+  workflow_dispatch:
 
 jobs:
   deploy:
