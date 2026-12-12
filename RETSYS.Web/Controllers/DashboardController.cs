@@ -10,6 +10,8 @@ using System.Security.Claims;
 using System.Threading.Tasks;
 using System.Collections.Generic;
 
+using RETSYS.Web.Infrastructure;
+
 namespace RETSYS.Web.Controllers
 {
     public class DashboardController : TenantController
@@ -38,18 +40,20 @@ namespace RETSYS.Web.Controllers
             bool isAdmin = EhAdministrador() || usuarioLogado.Perfil == PerfilUsuario.Admin || usuarioLogado.Perfil == PerfilUsuario.Dono || usuarioLogado.Perfil == PerfilUsuario.Sistema;
             Guid? vendedorIdFiltro = isAdmin ? null : usuarioLogado.Id;
 
-            int mesFiltro = mes ?? DateTime.UtcNow.Month;
-            int anoFiltro = ano ?? DateTime.UtcNow.Year;
-            DateTime hoje = DateTime.UtcNow.Date;
+            int mesFiltro = mes ?? DataBrasil.Hoje.Month;
+            int anoFiltro = ano ?? DataBrasil.Hoje.Year;
+            DateTime hoje = DataBrasil.Hoje;
+            DateTime inicioHojeBr = DataBrasil.InicioDoDia(hoje);
+            DateTime fimHojeBr = DataBrasil.InicioDoDia(hoje.AddDays(1));
 
-            DateTime inicioMes = new DateTime(anoFiltro, mesFiltro, 1, 0, 0, 0, DateTimeKind.Utc);
-            DateTime fimMes = inicioMes.AddMonths(1);
+            DateTime inicioMes = DataBrasil.InicioDoDia(new DateTime(anoFiltro, mesFiltro, 1));
+            DateTime fimMes = DataBrasil.InicioDoDia(new DateTime(anoFiltro, mesFiltro, 1).AddMonths(1));
 
             // Base query por Ótica (Tenant único)
             var baseQueryOs = _context.OrdensServico.Where(os => os.OticaId == oticaId && os.Ativo);
 
             // OS Emitidas Hoje
-            var queryOsHoje = baseQueryOs.Where(os => os.DataEntrada >= DateTime.SpecifyKind(hoje, DateTimeKind.Utc) && os.DataEntrada < DateTime.SpecifyKind(hoje.AddDays(1), DateTimeKind.Utc) && os.Status != "CANCELADO" && os.Status != "CANCELADA");
+            var queryOsHoje = baseQueryOs.Where(os => os.DataEntrada >= inicioHojeBr && os.DataEntrada < fimHojeBr && os.Status != "CANCELADO" && os.Status != "CANCELADA");
             if (!isAdmin) queryOsHoje = queryOsHoje.Where(os => os.VendedorId == vendedorIdFiltro);
             int osHojeCount = await queryOsHoje.CountAsync();
 

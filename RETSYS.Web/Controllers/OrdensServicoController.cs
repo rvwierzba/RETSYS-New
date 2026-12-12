@@ -120,7 +120,7 @@ namespace RETSYS.Web.Controllers
             // UNIFICAÇÃO DE ATRASOS: "Serviços atrasados"
             if (filtroAtraso == "atrasados")
             {
-                DateTime hoje = DateTime.UtcNow.Date;
+                DateTime hoje = DataBrasil.Hoje;
                 query = query.Where(os =>
                     os.DataPrevistaEntrega.Date < hoje &&
                     os.Status != "ENTREGUE" &&
@@ -270,6 +270,8 @@ namespace RETSYS.Web.Controllers
                             os.Receita.CoOd,
                             os.Receita.CoOe,
                             os.Receita.ObsReceita,
+                            os.Receita.Haste,
+                            os.Receita.DataExame,
 
                             OdEsfericoPerto = os.Receita.OdEsferico + (os.Receita.Adicao ?? 0),
                             OeEsfericoPerto = os.Receita.OeEsferico + (os.Receita.Adicao ?? 0),
@@ -437,7 +439,7 @@ namespace RETSYS.Web.Controllers
                 })
                 .ToListAsync();
 
-            var hoje = DateTime.UtcNow.Date;
+            var hoje = DataBrasil.Hoje;
 
             // Categorização do Kanban
             var lancadas = todasOrdens
@@ -881,17 +883,20 @@ namespace RETSYS.Web.Controllers
                     _context.Clientes.Add(cliente);
                 }
 
+                // Cliente já cadastrado: a tela de emissão não traz endereço, e-mail nem convênio.
+                // Só sobrescreve o que veio preenchido, para não apagar o cadastro a cada nova OS.
+                static string? Preenchido(string? novo, string? atual) => string.IsNullOrWhiteSpace(novo) ? atual : novo.Trim();
                 cliente.Nome = nomeClienteInformado;
-                cliente.Telefone = dados.Telefone?.Trim() ?? "";
-                cliente.Logradouro = dados.Logradouro?.Trim() ?? "";
-                cliente.Numero = dados.Numero?.Trim() ?? "";
-                cliente.Bairro = dados.Bairro?.Trim() ?? "";
-                cliente.Cidade = dados.Cidade?.Trim() ?? "";
-                cliente.Estado = dados.Estado?.Trim() ?? "";
-                cliente.Cep = dados.Cep?.Trim() ?? "";
-                cliente.Complemento = dados.Complemento?.Trim();
-                cliente.Convenio = dados.Convenio?.Trim();
-                cliente.Email = dados.Email?.Trim();
+                cliente.Telefone = Preenchido(dados.Telefone, cliente.Telefone) ?? "";
+                cliente.Logradouro = Preenchido(dados.Logradouro, cliente.Logradouro) ?? "";
+                cliente.Numero = Preenchido(dados.Numero, cliente.Numero) ?? "";
+                cliente.Bairro = Preenchido(dados.Bairro, cliente.Bairro) ?? "";
+                cliente.Cidade = Preenchido(dados.Cidade, cliente.Cidade) ?? "";
+                cliente.Estado = Preenchido(dados.Estado, cliente.Estado) ?? "";
+                cliente.Cep = Preenchido(dados.Cep, cliente.Cep) ?? "";
+                cliente.Complemento = Preenchido(dados.Complemento, cliente.Complemento);
+                cliente.Convenio = Preenchido(dados.Convenio, cliente.Convenio);
+                cliente.Email = Preenchido(dados.Email, cliente.Email);
 
                 if (!string.IsNullOrWhiteSpace(dados.DataNascimento) &&
                     DateTime.TryParse(dados.DataNascimento, out var dataNascimento))
@@ -1063,7 +1068,10 @@ namespace RETSYS.Web.Controllers
                     Po = dados.Po,
                     CoOd = dados.CoOd,
                     CoOe = dados.CoOe,
-                    ObsReceita = dados.ObsReceita
+                    ObsReceita = dados.ObsReceita,
+                    Haste = dados.Haste,
+                    DataExame = DateTime.TryParseExact(dados.ReceitaDataExame ?? "", "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.None, out var dataExame) ? DateTime.SpecifyKind(dataExame.Date, DateTimeKind.Utc) : null
                 };
 
                 novaOS.Financeiro = new OsFinanceiro
@@ -1170,10 +1178,11 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> MarcarLentePedida(Guid id)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
 
             var ordem = await _context.OrdensServico
                 .Include(os => os.Financeiro)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null)
             {
@@ -1205,11 +1214,12 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> QuitarEEntregar(Guid id, [FromBody] QuitarEEntregarRequest? jsonModel)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
 
             var ordem = await _context.OrdensServico
                 .Include(os => os.Financeiro)
                 .Include(os => os.Parcelas)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null)
             {
@@ -1219,6 +1229,11 @@ namespace RETSYS.Web.Controllers
             if (ordem.Status == "CANCELADO" || ordem.Status == "CANCELADA")
             {
                 return RetornarErroFluxo("Não é possível entregar uma OS que foi cancelada.");
+            }
+
+            if (ordem.Status == "ENTREGUE")
+            {
+                return RetornarErroFluxo("Esta OS já foi entregue.");
             }
 
             var usuarioIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -1249,7 +1264,8 @@ namespace RETSYS.Web.Controllers
 
             if (ordem.Financeiro != null)
             {
-                if (opcaoQuitacao == "PAGO_RETIRADA")
+                var saldoNaEntrega = ordem.Financeiro.ValorRestante;
+                if (opcaoQuitacao == "PAGO_RETIRADA" && saldoNaEntrega > 0m)
                 {
                     if (string.IsNullOrWhiteSpace(formaRetirada) || formaRetirada == "CONVENIO")
                     {
@@ -1261,16 +1277,13 @@ namespace RETSYS.Web.Controllers
                         parcelasRetirada = null;
                     }
 
-                    ordem.Financeiro.ValorRecebidoRetirada = ordem.Financeiro.ValorRestante;
+                    // Soma ao que já tiver sido recebido antes (ex.: cobrança Pix de parte do saldo)
+                    ordem.Financeiro.ValorRecebidoRetirada = (ordem.Financeiro.ValorRecebidoRetirada ?? 0m) + saldoNaEntrega;
                     ordem.Financeiro.FormaPagamentoRetirada = formaRetirada;
                     ordem.Financeiro.ParcelasRetirada = parcelasRetirada;
                 }
-                else // JA_PAGO
-                {
-                    ordem.Financeiro.ValorRecebidoRetirada = 0m;
-                    ordem.Financeiro.FormaPagamentoRetirada = null;
-                    ordem.Financeiro.ParcelasRetirada = null;
-                }
+                // JA_PAGO (ou nada a receber): mantém o que já foi registrado — zerar aqui apagava do caixa
+                // o saldo pago antes da entrega (Pix, link, maquininha).
 
                 // Quitação total: as parcelas em aberto passam a constar como pagas
                 foreach (var parcela in ordem.Parcelas.Where(p => !p.DataPagamento.HasValue))
@@ -1312,8 +1325,9 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> ConfirmarOrdem(Guid id)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
             var ordem = await _context.OrdensServico
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null) return NotFound();
 
@@ -1328,9 +1342,10 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> PedirLente(Guid id, [FromBody] PedirLenteRequest? dados)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
             var ordem = await _context.OrdensServico
                 .Include(os => os.Financeiro)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null) return NotFound();
 
@@ -1361,8 +1376,9 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> LenteChegou(Guid id)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
             var ordem = await _context.OrdensServico
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null) return NotFound();
 
@@ -1380,8 +1396,9 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> ConcluirMontagem(Guid id)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
             var ordem = await _context.OrdensServico
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null) return NotFound();
 
@@ -1396,6 +1413,7 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> ObterInfoWhatsApp(Guid id, [FromQuery] string tipo = "cadastro")
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
             var ordem = await _context.OrdensServico
                 .Include(os => os.Cliente)
                 .Include(os => os.Financeiro)
@@ -1404,11 +1422,11 @@ namespace RETSYS.Web.Controllers
                 .Include(os => os.Financeiro)
                     .ThenInclude(f => f!.Armacao)
                 .Include(os => os.Otica)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId && os.Ativo);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId) && os.Ativo);
 
             if (ordem == null) return NotFound(new { mensagem = "Ordem de serviço não localizada." });
 
-            var config = await _context.ConfiguracoesLoja.FirstOrDefaultAsync(c => c.OticaId == oticaId);
+            var config = await _context.ConfiguracoesLoja.FirstOrDefaultAsync(c => c.OticaId == ordem.OticaId);
 
             string nomeCliente = ordem.Cliente?.Nome ?? "Cliente";
             string numeroOs = ordem.NumeroOS;
@@ -1439,7 +1457,8 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> MarcarWhatsAppEnviado(Guid id, [FromBody] MarcarWhatsAppRequest? request)
         {
             var oticaId = ObterOticaId();
-            var ordem = await _context.OrdensServico.FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId);
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
+            var ordem = await _context.OrdensServico.FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId));
             if (ordem == null) return NotFound();
 
             string tipo = request?.Tipo ?? "cadastro";
@@ -1476,6 +1495,7 @@ namespace RETSYS.Web.Controllers
             [FromBody] AlterarStatusRequest? bodyModel)
         {
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
 
             string statusAlvo = novoStatus ?? bodyModel?.NovoStatus ?? bodyModel?.Status ?? string.Empty;
             if (string.IsNullOrWhiteSpace(statusAlvo) && Request.HasFormContentType)
@@ -1486,7 +1506,7 @@ namespace RETSYS.Web.Controllers
 
             var ordem = await _context.OrdensServico
                 .Include(os => os.Financeiro)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId));
 
             if (ordem == null)
             {
@@ -1539,7 +1559,7 @@ namespace RETSYS.Web.Controllers
                 ordem.Financeiro?.ArmacaoId != null)
             {
                 var armacao = await _context.Armacoes
-                    .FirstOrDefaultAsync(a => a.Id == ordem.Financeiro.ArmacaoId && a.OticaId == oticaId);
+                    .FirstOrDefaultAsync(a => a.Id == ordem.Financeiro.ArmacaoId && a.OticaId == ordem.OticaId);
 
                 if (armacao != null)
                 {
@@ -1568,6 +1588,59 @@ namespace RETSYS.Web.Controllers
             return RedirectToAction(nameof(Index));
         }
 
+        /// <summary>
+        /// Refaz as parcelas em aberto para somarem o novo saldo (as pagas não mudam). Parcelas com cobrança
+        /// eletrônica vinculada não são apagadas: ficam com valor zero e quitadas, para manter o histórico.
+        /// </summary>
+        private async Task RedistribuirParcelasAbertasAsync(OrdemServico os, List<ParcelaPagamento> abertas, int pagas, int quantidade, decimal saldo)
+        {
+            var idsAbertas = abertas.Select(p => p.Id).ToList();
+            var comCobranca = await _context.CobrancasPagamento
+                .Where(c => c.ParcelaId != null && idsAbertas.Contains(c.ParcelaId.Value))
+                .Select(c => c.ParcelaId!.Value).Distinct().ToListAsync();
+
+            var ultimoVencimento = os.Parcelas.Count > 0 ? os.Parcelas.Max(p => p.DataVencimento) : DateTime.UtcNow;
+            decimal valorParcela = quantidade > 0 ? Math.Round(saldo / quantidade, 2, MidpointRounding.AwayFromZero) : 0m;
+            int total = pagas + quantidade;
+
+            for (int i = 0; i < Math.Max(quantidade, abertas.Count); i++)
+            {
+                if (i < quantidade)
+                {
+                    var valor = i == quantidade - 1 ? saldo - valorParcela * (quantidade - 1) : valorParcela;
+                    int numero = pagas + i + 1;
+                    ParcelaPagamento parcela;
+                    if (i < abertas.Count) parcela = abertas[i];
+                    else
+                    {
+                        ultimoVencimento = ultimoVencimento.AddMonths(1);
+                        parcela = new ParcelaPagamento { Id = Guid.NewGuid(), OrdemServicoId = os.Id, DataVencimento = ultimoVencimento };
+                        os.Parcelas.Add(parcela);
+                        _context.Add(parcela);
+                    }
+                    parcela.NumeroParcela = numero;
+                    parcela.Valor = valor;
+                    parcela.DescricaoParcela = $"PARC. {numero}/{total} - OS: {os.NumeroOS}";
+                }
+                else
+                {
+                    var sobra = abertas[i];
+                    if (comCobranca.Contains(sobra.Id))
+                    {
+                        sobra.Valor = 0m;
+                        sobra.ValorPago = 0m;
+                        sobra.DataPagamento = DateTime.UtcNow;
+                        sobra.ObservacaoPagamento = "Parcela encerrada na edição da OS (saldo redistribuído)";
+                    }
+                    else
+                    {
+                        os.Parcelas.Remove(sobra);
+                        _context.Remove(sobra);
+                    }
+                }
+            }
+        }
+
         // 6. Cancelamento lógico seguro da OS.
         [HttpPost("/ordens/{id:guid}/cancelar")]
         [HttpPost("/ordens/cancelar/{id:guid}")]
@@ -1580,10 +1653,11 @@ namespace RETSYS.Web.Controllers
             }
 
             var oticaId = ObterOticaId();
+            var oticasAcessiveis = ObterOticasPermitidas(_context);
 
             var ordem = await _context.OrdensServico
                 .Include(os => os.Financeiro)
-                .FirstOrDefaultAsync(os => os.Id == id && os.OticaId == oticaId);
+                .FirstOrDefaultAsync(os => os.Id == id && oticasAcessiveis.Contains(os.OticaId));
 
             if (ordem == null)
             {
@@ -1608,7 +1682,7 @@ namespace RETSYS.Web.Controllers
                 ordem.Financeiro?.ArmacaoId != null)
             {
                 var armacao = await _context.Armacoes
-                    .FirstOrDefaultAsync(a => a.Id == ordem.Financeiro.ArmacaoId && a.OticaId == oticaId);
+                    .FirstOrDefaultAsync(a => a.Id == ordem.Financeiro.ArmacaoId && a.OticaId == ordem.OticaId);
 
                 if (armacao != null)
                 {
@@ -2047,7 +2121,9 @@ namespace RETSYS.Web.Controllers
                     os.Receita.Po,
                     os.Receita.CoOd,
                     os.Receita.CoOe,
-                    os.Receita.ObsReceita
+                    os.Receita.ObsReceita,
+                    os.Receita.Haste,
+                    os.Receita.DataExame
                 } : null,
 
                 // Financeiro
@@ -2158,7 +2234,14 @@ namespace RETSYS.Web.Controllers
                             && (f.Status == "FECHADO" || f.Status == "PAGO"));
 
             bool alterouData = model.NovaDataEntrada.HasValue && model.NovaDataEntrada.Value.Date != os.DataEntrada.Date;
-            bool alterouValor = model.ValorTotalLiquido.HasValue && os.Financeiro != null && Math.Abs(model.ValorTotalLiquido.Value - os.Financeiro.ValorTotalLiquido) > 0.01m;
+            bool alterouValor = false;
+            if (os.Financeiro != null)
+            {
+                decimal brutoPrevisto = (model.ValorArmacao ?? os.Financeiro.ValorArmacao) + (model.ValorLente ?? os.Financeiro.ValorLente);
+                decimal liquidoPrevisto = Math.Max(0m, brutoPrevisto - Math.Min(model.DescontoReais ?? os.Financeiro.DescontoReais, brutoPrevisto));
+                if (model.ValorTotalLiquido.HasValue) liquidoPrevisto = model.ValorTotalLiquido.Value;
+                alterouValor = Math.Abs(liquidoPrevisto - os.Financeiro.ValorTotalLiquido) > 0.01m;
+            }
 
             if (periodoBloqueado && (alterouData || alterouValor))
             {
@@ -2283,6 +2366,15 @@ namespace RETSYS.Web.Controllers
             // STATUS
             if (!string.IsNullOrWhiteSpace(model.Status) && !string.Equals(model.Status, os.Status, StringComparison.OrdinalIgnoreCase))
             {
+                var statusPedido = model.Status.ToUpper().Trim();
+                if (statusPedido is "CANCELADO" or "CANCELADA" or "ENTREGUE"
+                    || os.Status is "CANCELADO" or "CANCELADA" or "ENTREGUE")
+                {
+                    MensagemFlash.Definir(HttpContext, "erro",
+                        "Cancelamento e entrega não são feitos pela edição: use os botões Cancelar e Entregar da lista de OS " +
+                        "(eles devolvem a armação ao estoque, ajustam comissões e quitam o saldo).");
+                    return RedirectToAction(nameof(Index));
+                }
                 RegistrarLog("Status", os.Status, model.Status.ToUpper().Trim());
                 os.Status = model.Status.ToUpper().Trim();
                 if ((os.Status == "ENTREGUE") && !os.DataEntregaReal.HasValue)
@@ -2295,7 +2387,26 @@ namespace RETSYS.Web.Controllers
             if (os.Cliente != null)
             {
                 if (model.ClienteNome != null) { RegistrarLog("Cliente: Nome", os.Cliente.Nome, model.ClienteNome); os.Cliente.Nome = model.ClienteNome; }
-                if (model.ClienteCpf != null) { RegistrarLog("Cliente: CPF", os.Cliente.CPF, model.ClienteCpf); os.Cliente.CPF = model.ClienteCpf; }
+                if (model.ClienteCpf != null)
+                {
+                    var cpfDigitos = new string(model.ClienteCpf.Where(char.IsDigit).ToArray());
+                    string? cpfNovo = cpfDigitos.Length == 0 ? null : cpfDigitos;
+                    if (cpfNovo != os.Cliente.CPF)
+                    {
+                        if (cpfNovo != null && cpfNovo.Length != 11)
+                        {
+                            MensagemFlash.Definir(HttpContext, "erro", "CPF do cliente inválido: informe os 11 dígitos ou deixe em branco.");
+                            return RedirectToAction(nameof(Index));
+                        }
+                        if (cpfNovo != null && await _context.Clientes.AnyAsync(c => c.Id != os.Cliente.Id && c.OticaId == os.Cliente.OticaId && c.CPF == cpfNovo))
+                        {
+                            MensagemFlash.Definir(HttpContext, "erro", "Já existe outro cliente cadastrado com este CPF nesta loja.");
+                            return RedirectToAction(nameof(Index));
+                        }
+                        RegistrarLog("Cliente: CPF", os.Cliente.CPF, cpfNovo);
+                        os.Cliente.CPF = cpfNovo;
+                    }
+                }
                 if (model.ClienteTelefone != null) { RegistrarLog("Cliente: Telefone", os.Cliente.Telefone, model.ClienteTelefone); os.Cliente.Telefone = model.ClienteTelefone; }
                 if (model.ClienteEmail != null) { RegistrarLog("Cliente: Email", os.Cliente.Email, model.ClienteEmail); os.Cliente.Email = model.ClienteEmail; }
                 if (model.ClienteConvenio != null) { RegistrarLog("Cliente: Convênio", os.Cliente.Convenio, model.ClienteConvenio); os.Cliente.Convenio = model.ClienteConvenio; }
@@ -2343,6 +2454,7 @@ namespace RETSYS.Web.Controllers
                 if (model.Po.HasValue) { RegistrarLog("Receita: PO", os.Receita.Po?.ToString("F1"), model.Po.Value.ToString("F1")); os.Receita.Po = model.Po.Value; }
                 if (model.CoOd.HasValue) { RegistrarLog("Receita: CO OD", os.Receita.CoOd?.ToString("F1"), model.CoOd.Value.ToString("F1")); os.Receita.CoOd = model.CoOd.Value; }
                 if (model.CoOe.HasValue) { RegistrarLog("Receita: CO OE", os.Receita.CoOe?.ToString("F1"), model.CoOe.Value.ToString("F1")); os.Receita.CoOe = model.CoOe.Value; }
+                if (model.Haste.HasValue) { RegistrarLog("Receita: Haste", os.Receita.Haste?.ToString("F0"), model.Haste.Value.ToString("F0")); os.Receita.Haste = model.Haste.Value; }
                 if (model.ObsReceita != null) { RegistrarLog("Receita: Observações", os.Receita.ObsReceita, model.ObsReceita); os.Receita.ObsReceita = model.ObsReceita; }
             }
 
@@ -2443,7 +2555,18 @@ namespace RETSYS.Web.Controllers
                 os.Financeiro.DescontoPercentual = descontoPerc;
                 os.Financeiro.ValorTotalLiquido = valLiquidoFinal;
                 os.Financeiro.ValorEntrada = entradaVal;
+                bool saldoMudou = Math.Abs(restanteVal - os.Financeiro.ValorRestante) > 0.009m;
                 os.Financeiro.ValorRestante = restanteVal;
+
+                var abertas = os.Parcelas.Where(p => !p.DataPagamento.HasValue).OrderBy(p => p.NumeroParcela).ToList();
+                int pagas = os.Parcelas.Count - abertas.Count;
+                int qtdDesejada = restanteVal <= 0m ? 0 : Math.Max(1, (os.Financeiro.Parcelas ?? Math.Max(1, os.Parcelas.Count)) - pagas);
+                // OS antigas sem carnê não ganham parcelas automaticamente
+                if (os.Parcelas.Count > 0 && (saldoMudou || qtdDesejada != abertas.Count))
+                {
+                    await RedistribuirParcelasAbertasAsync(os, abertas, pagas, qtdDesejada, restanteVal);
+                    RegistrarLog("Parcelas em aberto", abertas.Count.ToString(), qtdDesejada.ToString());
+                }
             }
 
             // RECÁLCULO DE COMISSÃO (Regra 4 do PDF)
@@ -2568,6 +2691,7 @@ namespace RETSYS.Web.Controllers
         public decimal? Po { get; set; }
         public decimal? CoOd { get; set; }
         public decimal? CoOe { get; set; }
+        public decimal? Haste { get; set; }
         public string? ObsReceita { get; set; }
 
         public string? ArmacaoDescricaoManual { get; set; }

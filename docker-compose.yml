@@ -44,6 +44,10 @@ services:
       # Amarrado ao localhost para receber tráfego apenas via Nginx local (80/443)
       - "127.0.0.1:5000:8080"
       - "127.0.0.1:5001:8081"
+    volumes:
+      # Arquivos enviados pelos usuários (fotos de perfil e de receita). Sem este volume,
+      # cada deploy recriava o container e apagava as fotos.
+      - retsys_uploads:/app/wwwroot/uploads
     depends_on:
       - retsys_db
       - ollama
@@ -57,3 +61,4 @@ networks:
 volumes:
   postgres_data:
   ollama_data:
+  retsys_uploads:

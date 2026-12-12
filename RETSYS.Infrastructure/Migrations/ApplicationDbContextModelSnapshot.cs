@@ -1286,6 +1286,9 @@ namespace RETSYS.Infrastructure.Migrations
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)");
 
+                    b.Property<DateTime?>("DataExame")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<decimal?>("Dm")
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)");
@@ -1297,6 +1300,9 @@ namespace RETSYS.Infrastructure.Migrations
                     b.Property<decimal>("DnpOe")
                         .HasPrecision(4, 1)
                         .HasColumnType("numeric(4,1)");
+
+                    b.Property<decimal?>("Haste")
+                        .HasColumnType("numeric");
 
                     b.Property<string>("ObsReceita")
                         .HasColumnType("text");

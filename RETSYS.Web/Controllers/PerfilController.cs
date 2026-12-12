@@ -100,8 +100,7 @@ namespace RETSYS.Web.Controllers
                 }
 
                 // Gera um nome único para o arquivo usando GUID para evitar colisões
-                var extensao = Path.GetExtension(payload.FotoNova.FileName);
-                var nomeArquivo = $"{Guid.NewGuid()}{extensao}";
+                var nomeArquivo = $"{Guid.NewGuid()}{extensaoEnviada}";
                 var caminhoCompleto = Path.Combine(pastaUploads, nomeArquivo);
 
                 // Salva o arquivo fisicamente no disco do servidor

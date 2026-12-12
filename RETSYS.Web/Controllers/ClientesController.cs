@@ -17,6 +17,8 @@ namespace RETSYS.Web.Controllers
     [Authorize]
     public class ClientesController : TenantController
     {
+        private static readonly string[] ExtensoesReceita = { ".jpg", ".jpeg", ".png", ".webp", ".pdf" };
+
         private readonly ApplicationDbContext _context;
 
         public ClientesController(ApplicationDbContext context)
@@ -59,7 +61,7 @@ namespace RETSYS.Web.Controllers
                 );
             }
 
-            var hojeUtc = DateTime.UtcNow.Date;
+            var hojeUtc = DataBrasil.Hoje;
 
             var listaClientes = await query
                 .OrderByDescending(c => c.CreatedAt) // Ordena pelos cadastros mais recentes no topo
@@ -236,13 +238,20 @@ namespace RETSYS.Web.Controllers
 
                 if (model.HistoricoFotoReceita != null && model.HistoricoFotoReceita.Length > 0)
                 {
+                    var extensaoReceita = Path.GetExtension(model.HistoricoFotoReceita.FileName).ToLowerInvariant();
+                    if (!ExtensoesReceita.Contains(extensaoReceita) || model.HistoricoFotoReceita.Length > 10 * 1024 * 1024)
+                    {
+                        MensagemFlash.Definir(HttpContext, "erro", "A foto da receita deve ser JPG, PNG, WEBP ou PDF de até 10 MB.");
+                        return RedirectToAction(nameof(Index));
+                    }
+
                     var pastaUploads = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "uploads", "receitas");
                     if (!Directory.Exists(pastaUploads))
                     {
                         Directory.CreateDirectory(pastaUploads);
                     }
 
-                    var nomeUnicoArquivo = Guid.NewGuid().ToString() + Path.GetExtension(model.HistoricoFotoReceita.FileName);
+                    var nomeUnicoArquivo = Guid.NewGuid().ToString() + extensaoReceita;
                     var caminhoCompleto = Path.Combine(pastaUploads, nomeUnicoArquivo);
 
                     using (var stream = new FileStream(caminhoCompleto, FileMode.Create))

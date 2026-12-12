@@ -302,7 +302,14 @@ const removerItem = (idx) => {
 const abrirItemPersonalizado = () => {
   const desc = prompt('Descrição do item (ex.: flanela, estojo, cordão):')
   if (!desc) return
-  const preco = parseFloat(prompt('Valor do item (R$):', '25.00')) || 0
+  // Aceita o formato brasileiro (25,90 ou 1.025,90)
+  const digitado = (prompt('Valor do item (R$):', '25,00') || '').trim()
+  const normalizado = digitado.includes(',') ? digitado.replace(/\./g, '').replace(',', '.') : digitado
+  const preco = Math.round((parseFloat(normalizado) || 0) * 100) / 100
+  if (preco <= 0) {
+    alert('Informe um valor maior que zero.')
+    return
+  }
   venda.value.itens.push({
     armacaoId: null,
     descricao: desc,

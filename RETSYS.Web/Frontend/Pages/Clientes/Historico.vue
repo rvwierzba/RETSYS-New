@@ -17,7 +17,7 @@
           <div class="text-left md:text-right">
             <span class="text-xs text-slate-600 block">Total comprado (ficha antiga + sistema)</span>
             <p class="text-2xl font-semibold text-slate-900 tabular-nums">
-              R$ {{ formatarMoeda(props.TotalGasto) }}
+              R$ {{ formatarMoeda(props.totalGasto ?? props.TotalGasto) }}
             </p>
           </div>
           <Link :href="`/clientes/${infoCliente.id}/receitas`" class="bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 text-sm font-medium px-4 py-2 rounded transition-colors">Ficha clínica</Link>

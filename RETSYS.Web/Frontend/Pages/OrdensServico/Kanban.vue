@@ -377,7 +377,7 @@ WhatsApp
               <div class="text-xs text-slate-600 space-y-0.5">
                 <p class="truncate">{{ os.lenteDescricao || os.LenteDescricao || 'Lente de laboratório' }}</p>
                 <p class="tabular-nums">
-                  Previsão: <span class="font-medium text-slate-900">{{ formatarDataBR(os.dataPrevisaoLente || os.DataPrevisaoLente) }}</span>
+                  Previsão: <span class="font-medium text-slate-900">{{ formatarPrevisao(os.dataPrevisaoLente || os.DataPrevisaoLente) }}</span>
                 </p>
               </div>
 
@@ -1223,9 +1223,28 @@ const formatarDataBR = (dataStr) => {
   return isNaN(d.getTime()) ? '--' : d.toLocaleDateString('pt-BR')
 }
 
+// Previsão da lente é uma data sem hora (gravada como 00:00 UTC). Lida com new Date() no fuso de Brasília
+// ela virava o dia anterior; aqui usa só a parte AAAA-MM-DD, como data local.
+const dataSemHora = (valor) => {
+  if (!valor) return null
+  const m = String(valor).match(/^(\d{4})-(\d{2})-(\d{2})/)
+  if (!m) return null
+  return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+}
+
+const formatarPrevisao = (valor, curta = false) => {
+  const d = dataSemHora(valor)
+  if (!d) return curta ? '' : '--'
+  return curta ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : d.toLocaleDateString('pt-BR')
+}
+
+// AAAA-MM-DD no fuso local (toISOString usa UTC e, depois das 21h, já mostrava o dia seguinte)
+const isoLocal = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+
 const obterStatusPrevisaoLente = (dataPrevisaoStr) => {
   if (!dataPrevisaoStr) return 'SEM_DATA'
-  const dataPrevisao = new Date(dataPrevisaoStr)
+  const dataPrevisao = dataSemHora(dataPrevisaoStr)
+  if (!dataPrevisao) return 'SEM_DATA'
   const hoje = new Date()
   
   dataPrevisao.setHours(0, 0, 0, 0)
@@ -1248,7 +1267,7 @@ const obterTextoBadgePrevisao = (dataPrevisaoStr) => {
   const status = obterStatusPrevisaoLente(dataPrevisaoStr)
   if (status === 'HOJE') return 'Chega hoje'
   if (status === 'ATRASADA') return 'Atrasada'
-  return formatarDataCurta(dataPrevisaoStr)
+  return formatarPrevisao(dataPrevisaoStr, true)
 }
 
 const trocarOticaKanban = (oticaId) => {
@@ -1310,14 +1329,14 @@ const abrirModalPedirLente = (os) => {
   osSelecionada.value = os
   const hojeMaisTres = new Date()
   hojeMaisTres.setDate(hojeMaisTres.getDate() + 3)
-  dataPrevisaoInput.value = hojeMaisTres.toISOString().split('T')[0]
+  dataPrevisaoInput.value = isoLocal(hojeMaisTres)
   modalPedirLenteAberto.value = true
 }
 
 const definirAtalhoData = (dias) => {
   const dt = new Date()
   dt.setDate(dt.getDate() + dias)
-  dataPrevisaoInput.value = dt.toISOString().split('T')[0]
+  dataPrevisaoInput.value = isoLocal(dt)
 }
 
 const salvarPedidoLente = async () => {

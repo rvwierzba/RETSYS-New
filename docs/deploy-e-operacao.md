@@ -28,9 +28,10 @@ O workflow grava o `.env` da VPS e o `docker-compose.yml` repassa esse arquivo a
 |---|---|---|
 | `retsys_db` | postgres:16-alpine (volume `postgres_data`) | 5432 |
 | `ollama` | ollama/ollama (volume `ollama_data`) | 11434 |
-| `retsys_app` | build de `RETSYS.Web/Dockerfile` (Node 20 → .NET SDK 10 → aspnet 10 + Tesseract) | 5000→8080 |
+| `retsys_app` | build de `RETSYS.Web/Dockerfile` (Node 20 → .NET SDK 10 → aspnet 10 + Tesseract); volume `retsys_uploads` em `/app/wwwroot/uploads` | 5000→8080 |
 
-O Nginx é o único exposto (80→301, 443 TLS) e faz proxy para `127.0.0.1:5000`. Firewall: 22, 80, 443.
+O Nginx é o único exposto (80→301, 443 TLS) e faz proxy para `127.0.0.1:5000`, aceitando envios de até 12 MB
+(`client_max_body_size`; o padrão de 1 MB barrava fotos de celular). Firewall: 22, 80, 443.
 
 ## Checklist antes de dar push na main
 
@@ -89,8 +90,11 @@ SELECT "OticaId", "Tipo", "Status", count(*) FROM mensagens_whatsapp WHERE "Cria
 - A connection string de produção e a senha do Postgres estão versionadas em `appsettings.json` /
   `docker-compose.yml`. O banco só escuta em 127.0.0.1, mas o ideal é migrar para variáveis de ambiente
   (`RETSYS_CONNECTION_STRING`) vindas dos secrets do GitHub, como já é feito com o Spotify.
-- Fotos de perfil ficam em `wwwroot/uploads` **dentro do container** e se perdem a cada rebuild; para
-  mantê-las, monte um volume em `/app/wwwroot/uploads`.
+- Fotos de perfil e de receita ficam no volume `retsys_uploads` (montado em `/app/wwwroot/uploads`) desde 12/2026
+  e sobrevivem aos deploys. Antes disso ficavam dentro do container e eram apagadas a cada rebuild — fotos enviadas
+  antes dessa data precisam ser enviadas de novo. Inclua o volume no backup:
+  `docker run --rm -v retsys-new_retsys_uploads:/d -v $PWD:/b alpine tar czf /b/uploads.tgz -C /d .`
+  (o prefixo do volume é o nome da pasta do compose; confira com `docker volume ls`).
 - As chaves de Data Protection (cookie de login e tokens do Mercado Pago) ficam no banco (`DataProtectionKeys`)
   desde 12/2026: deploys não deslogam mais ninguém. **Não apague essa tabela** — os tokens das óticas ficariam ilegíveis
   (seria preciso reconectar o Mercado Pago).

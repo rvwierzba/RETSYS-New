@@ -47,7 +47,7 @@ namespace RETSYS.Web.Controllers
                     ValorTotal = o.Financeiro.ValorTotalLiquido,
                     ValorEntrada = o.Financeiro.ValorEntrada ?? 0m,
                     ValorRestante = o.Financeiro.ValorRestante,
-                    Parcelas = o.Parcelas.Select(p => new
+                    Parcelas = o.Parcelas.OrderBy(p => p.NumeroParcela).Select(p => new
                     {
                         p.Id,
                         p.NumeroParcela,

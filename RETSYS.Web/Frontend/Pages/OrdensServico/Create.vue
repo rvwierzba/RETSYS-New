@@ -721,7 +721,7 @@ const form = ref({
   medicoTipo: 'OFTALMOLOGISTA',
   medicoNome: '',
   medicoCrm: '',
-  receitaDataExame: new Date().toISOString().substring(0, 10),
+  receitaDataExame: new Date().toLocaleDateString('sv-SE'), // AAAA-MM-DD no fuso local
 
   // Produtos
   armacaoPropria: false,

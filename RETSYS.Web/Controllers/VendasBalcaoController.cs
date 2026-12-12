@@ -115,7 +115,7 @@ namespace RETSYS.Web.Controllers
                 .Include(o => o.Cliente)
                 .Include(o => o.Vendedor)
                 .Include(o => o.Financeiro)
-                .Where(o => o.OticaId == lojaEfetiva && o.Ativo)
+                .Where(o => o.OticaId == lojaEfetiva && o.Ativo && o.Status != "CANCELADO" && o.Status != "CANCELADA")
                 .OrderByDescending(o => o.DataEntrada)
                 .AsQueryable();
 
@@ -265,6 +265,17 @@ namespace RETSYS.Web.Controllers
                     return RedirectToAction(nameof(Pdv));
                 }
                 return BadRequest("A venda precisa conter pelo menos 1 item.");
+            }
+
+            if (dto.Itens.Any(i => i.PrecoUnitario < 0 || i.Quantidade < 0))
+            {
+                const string msgItem = "Itens da venda não podem ter preço ou quantidade negativos.";
+                if (Request.Headers.ContainsKey("X-Inertia"))
+                {
+                    MensagemFlash.Definir(HttpContext, "erro", msgItem);
+                    return RedirectToAction(nameof(Pdv));
+                }
+                return BadRequest(msgItem);
             }
 
             // Cliente, vendedor(a) e armações precisam pertencer à loja da venda

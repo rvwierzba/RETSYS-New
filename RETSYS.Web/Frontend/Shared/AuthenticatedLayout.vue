@@ -114,7 +114,7 @@
               title="Minha conta"
             >
               <span class="w-8 h-8 rounded-full overflow-hidden bg-slate-200 text-slate-700 text-xs font-semibold flex items-center justify-center shrink-0">
-                <img v-if="fotoPerfil" :src="fotoPerfil" alt="" class="w-full h-full object-cover" />
+                <img v-if="fotoPerfil && !fotoFalhou" :src="fotoPerfil" alt="" class="w-full h-full object-cover" @error="fotoFalhou = true" />
                 <template v-else>{{ iniciais }}</template>
               </span>
               <span class="hidden lg:block text-left leading-tight">
@@ -246,6 +246,9 @@ const permissoes = computed(() => authData.value.permissoes || {})
 const temPermissaoAdmin = computed(() => !!permissoes.value.gestao)
 const nomeUsuario = computed(() => authData.value.usuarioNome || 'Colaborador')
 const fotoPerfil = computed(() => authData.value.usuarioFoto || null)
+// Se o arquivo da foto não carregar, mostra as iniciais em vez de imagem quebrada
+const fotoFalhou = ref(false)
+watch(fotoPerfil, () => { fotoFalhou.value = false })
 const nomeOtica = computed(() => authData.value.oticaNome || 'Ótica RETSYS')
 const oticaIdAtual = computed(() => authData.value.oticaId || null)
 

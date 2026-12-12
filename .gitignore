@@ -9,6 +9,8 @@ dist
 **/wwwroot/dist/
 **/wwwroot/assets/
 **/wwwroot/.vite/
+# Arquivos enviados pelos usuários (fotos de perfil e de receita): ficam no volume Docker, nunca no Git
+**/wwwroot/uploads/
 .vite/
 
 # === .NET / C# / BACKEND ===

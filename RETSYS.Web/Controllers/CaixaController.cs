@@ -36,7 +36,7 @@ namespace RETSYS.Web.Controllers
             }
 
             var oticaId = ObterOticaId();
-            DateTime hoje = DateTime.UtcNow.Date;
+            DateTime hoje = DataBrasil.Hoje;
 
             IQueryable<OrdemServico> query = _context.OrdensServico
                 .Include(os => os.Cliente)
@@ -66,18 +66,18 @@ namespace RETSYS.Web.Controllers
                 {
                     case "hoje":
                     case "dia":
-                        DateTime pInicioHoje = DateTime.SpecifyKind(hoje, DateTimeKind.Utc);
-                        DateTime pFimHoje = DateTime.SpecifyKind(hoje.AddDays(1), DateTimeKind.Utc);
+                        DateTime pInicioHoje = DataBrasil.InicioDoDia(hoje);
+                        DateTime pFimHoje = DataBrasil.InicioDoDia(hoje.AddDays(1));
                         query = query.Where(os => os.DataEntrada >= pInicioHoje && os.DataEntrada < pFimHoje);
                         break;
                     case "semana":
-                        DateTime pInicioSemana = DateTime.SpecifyKind(hoje.AddDays(-(int)hoje.DayOfWeek), DateTimeKind.Utc);
-                        DateTime pFimSemana = pInicioSemana.AddDays(7);
+                        DateTime pInicioSemana = DataBrasil.InicioDoDia(hoje.AddDays(-(int)hoje.DayOfWeek));
+                        DateTime pFimSemana = DataBrasil.InicioDoDia(hoje.AddDays(7 - (int)hoje.DayOfWeek));
                         query = query.Where(os => os.DataEntrada >= pInicioSemana && os.DataEntrada < pFimSemana);
                         break;
                     case "mes":
-                        DateTime pInicioMes = new DateTime(hoje.Year, hoje.Month, 1, 0, 0, 0, DateTimeKind.Utc);
-                        DateTime pFimMes = pInicioMes.AddMonths(1);
+                        DateTime pInicioMes = DataBrasil.InicioDoDia(new DateTime(hoje.Year, hoje.Month, 1));
+                        DateTime pFimMes = DataBrasil.InicioDoDia(new DateTime(hoje.Year, hoje.Month, 1).AddMonths(1));
                         query = query.Where(os => os.DataEntrada >= pInicioMes && os.DataEntrada < pFimMes);
                         break;
                 }
@@ -280,7 +280,7 @@ namespace RETSYS.Web.Controllers
                 return Redirect("/caixa");
             }
 
-            DateTime hoje = DateTime.UtcNow.Date;
+            DateTime hoje = DataBrasil.Hoje;
             DateTime inicio = DateTime.SpecifyKind(hoje, DateTimeKind.Utc);
             DateTime fimData = hoje;
 
@@ -328,6 +328,10 @@ namespace RETSYS.Web.Controllers
             }
 
             DateTime fim = DateTime.SpecifyKind(fimData.AddDays(1), DateTimeKind.Utc);
+            var dataInicioTela = inicio;
+            // Período da tela em datas de calendário; a consulta usa os instantes de Brasília
+            inicio = DataBrasil.InicioDoDia(inicio);
+            fim = DataBrasil.InicioDoDia(fim);
 
             var oticasPermitidas = ObterOticasPermitidas(_context);
             var listaLojas = await _context.Oticas.AsNoTracking()
@@ -468,7 +472,7 @@ namespace RETSYS.Web.Controllers
 
             return Inertia.Render("Admin/Fechamento/Index", new
             {
-                DataInicio = inicio.ToString("yyyy-MM-dd"),
+                DataInicio = dataInicioTela.ToString("yyyy-MM-dd"),
                 DataFim = fimData.ToString("yyyy-MM-dd"),
                 TipoPeriodo = tipoPeriodo ?? "hoje",
                 LojaIdSelecionada = lojaAlvoId,
@@ -510,7 +514,7 @@ namespace RETSYS.Web.Controllers
 
             var financeiro = await _context.OsFinanceiros
                 .Include(f => f.OrdemServico)
-                .FirstOrDefaultAsync(f => f.OsId == osId && f.OrdemServico.OticaId == oticaId);
+                .FirstOrDefaultAsync(f => f.OsId == osId && ObterOticasPermitidas(_context).Contains(f.OrdemServico.OticaId));
 
             if (financeiro == null)
             {

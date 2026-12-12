@@ -39,6 +39,10 @@ namespace RETSYS.Domain.Entities
         
         public string? ObsReceita { get; set; }
 
+        // Haste da armação (mm) e data do exame/receita, informadas na emissão da OS
+        public decimal? Haste { get; set; }
+        public DateTime? DataExame { get; set; }
+
         // =======================================================
         // 🔥 PROPRIEDADES COMPUTADAS (REGRAS DE NEGÓCIO ÓPTICAS)
         // =======================================================

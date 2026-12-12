@@ -13,10 +13,11 @@
           <div class="flex flex-col sm:flex-row items-center gap-5">
             <div class="relative w-20 h-20 rounded-full border border-slate-200 overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center">
               <img 
-                v-if="urlPreview || form.FotoAntiga" 
+                v-if="urlPreview || (form.FotoAntiga && !fotoFalhou)" 
                 :src="urlPreview || form.FotoAntiga" 
                 alt="Foto do usuário" 
                 class="w-full h-full object-cover" 
+                @error="fotoFalhou = true"
               />
               <span v-else class="text-xl font-semibold text-slate-600">
                 {{ form.Nome?.substring(0, 2) }}
@@ -99,6 +100,7 @@ const props = defineProps({
 const dadosIniciais = props.Colaborador ?? props.colaborador ?? {}
 
 const urlPreview = ref(null)
+const fotoFalhou = ref(false)
 
 // Utiliza o useForm preparado para upload de arquivos (multipart/form-data automático)
 const form = useForm({
@@ -139,9 +141,13 @@ const atualizarPerfil = () => {
   form.post('/perfil', {
     forceFormData: true,
     preserveScroll: true,
-    onSuccess: () => {
+    onSuccess: (pagina) => {
       form.NovaSenha = ''
       form.ConfirmarSenha = ''
+      // A foto antiga foi apagada no servidor: passa a exibir a recém-salva, vinda da resposta
+      const atual = pagina?.props?.Colaborador ?? pagina?.props?.colaborador ?? {}
+      form.FotoAntiga = atual.fotoUrl || atual.FotoUrl || null
+      fotoFalhou.value = false
       cancelarNovaFoto()
     }
   })

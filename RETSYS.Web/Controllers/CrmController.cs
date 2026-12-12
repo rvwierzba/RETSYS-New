@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
+using RETSYS.Web.Infrastructure;
+
 namespace RETSYS.Web.Controllers
 {
     public class CrmController : TenantController
@@ -24,7 +26,7 @@ namespace RETSYS.Web.Controllers
         public async Task<IActionResult> Index([FromQuery] string? filtro, [FromQuery] string? busca)
         {
             var oticaId = ObterOticaId();
-            var hoje = DateTime.UtcNow.Date;
+            var hoje = DataBrasil.Hoje;
             var dataLimite330Dias = hoje.AddDays(-330);
             var dataLimite450Dias = hoje.AddDays(-450);
 
